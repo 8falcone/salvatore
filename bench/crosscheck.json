@@ -1,0 +1,59 @@
+{
+ "cotengra_version": "0.8.4",
+ "results": [
+  {
+   "graph": "chem1",
+   "rust_log10_flops": 10.717157507152933,
+   "cotengra_log10_flops": 10.717157507152933,
+   "rust_log2_width": 25.16992500144231,
+   "rust_log2_width_with_inputs": 25.16992500144231,
+   "cotengra_log2_width": 25.169925001442316,
+   "concordent": true
+  },
+  {
+   "graph": "chem2",
+   "rust_log10_flops": 15.238592606587439,
+   "cotengra_log10_flops": 15.238592606587439,
+   "rust_log2_width": 36.339850002884624,
+   "rust_log2_width_with_inputs": 36.339850002884624,
+   "cotengra_log2_width": 36.339850002884624,
+   "concordent": true
+  },
+  {
+   "graph": "qaoa40_p2",
+   "rust_log10_flops": 11.47914286061197,
+   "cotengra_log10_flops": 11.47914286061197,
+   "rust_log2_width": 26.0,
+   "rust_log2_width_with_inputs": 26.0,
+   "cotengra_log2_width": 26.0,
+   "concordent": true
+  },
+  {
+   "graph": "qaoa60_p2",
+   "rust_log10_flops": 16.051698901121917,
+   "cotengra_log10_flops": 16.051698901121917,
+   "rust_log2_width": 38.0,
+   "rust_log2_width_with_inputs": 38.0,
+   "cotengra_log2_width": 38.0,
+   "concordent": true
+  },
+  {
+   "graph": "syc5x5_d12",
+   "rust_log10_flops": 14.175580462021117,
+   "cotengra_log10_flops": 14.175580462021117,
+   "rust_log2_width": 34.0,
+   "rust_log2_width_with_inputs": 34.0,
+   "cotengra_log2_width": 34.0,
+   "concordent": true
+  },
+  {
+   "graph": "syc6x6_d12",
+   "rust_log10_flops": 21.072527329978687,
+   "cotengra_log10_flops": 21.072527329978687,
+   "rust_log2_width": 49.0,
+   "rust_log2_width_with_inputs": 49.0,
+   "cotengra_log2_width": 49.0,
+   "concordent": true
+  }
+ ]
+}

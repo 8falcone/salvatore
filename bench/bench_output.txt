@@ -1,0 +1,33 @@
+graphe       tenseurs  indices  méthode                    log10(flops)  log2(RAM)   temps (ms)
+qaoa40_p2        320      400  rust greedy min-flops            11.479      26.00         0.77
+qaoa40_p2        320      400  cotengra hyper (kahypar)          7.688      19.00     63471.90
+qaoa40_p2        320      400  opt_einsum greedy                10.201      27.00        15.01
+qaoa60_p2        480      600  rust greedy min-flops            16.052      38.00         1.04
+qaoa60_p2        480      600  cotengra hyper (kahypar)          9.314      24.00    139337.22
+qaoa60_p2        480      600  opt_einsum greedy                12.365      28.00        31.11
+syc5x5_d12       495      590  rust greedy min-flops            14.176      34.00         0.92
+syc5x5_d12       495      590  cotengra hyper (kahypar)          9.064      23.00    103803.48
+syc5x5_d12       495      590  opt_einsum greedy                11.747      27.00        24.63
+syc6x6_d12       720      864  rust greedy min-flops            21.073      49.00         1.38
+syc6x6_d12       720      864  cotengra hyper (kahypar)         11.385      30.00    169900.04
+syc6x6_d12       720      864  opt_einsum greedy                18.677      45.00        41.02
+chem1             20       46  rust greedy min-flops            10.717      25.17         0.10
+chem1             20       46  cotengra hyper (kahypar)          9.060      23.17      2393.04
+chem1             20       46  opt_einsum greedy                 9.969      25.58         1.94
+chem2             30       67  rust greedy min-flops            15.239      36.34         0.16
+chem2             30       67  cotengra hyper (kahypar)         12.103      33.92      4350.20
+chem2             30       67  opt_einsum greedy                15.757      37.17         3.56
+
+Recalcul par Rust (vérificateur + coût) de chaque arbre cotengra :
+  qaoa40_p2 / cotengra hyper (kahypar) : rust log10=7.6885 log2=19.000 contre cotengra 7.6885 19.000 : OK
+  qaoa40_p2 / opt_einsum greedy : rust log10=10.2009 log2=27.000 contre cotengra 10.2009 27.000 : OK
+  qaoa60_p2 / cotengra hyper (kahypar) : rust log10=9.3140 log2=24.000 contre cotengra 9.3140 24.000 : OK
+  qaoa60_p2 / opt_einsum greedy : rust log10=12.3646 log2=28.000 contre cotengra 12.3646 28.000 : OK
+  syc5x5_d12 / cotengra hyper (kahypar) : rust log10=9.0640 log2=23.000 contre cotengra 9.0640 23.000 : OK
+  syc5x5_d12 / opt_einsum greedy : rust log10=11.7473 log2=27.000 contre cotengra 11.7473 27.000 : OK
+  syc6x6_d12 / cotengra hyper (kahypar) : rust log10=11.3846 log2=30.000 contre cotengra 11.3846 30.000 : OK
+  syc6x6_d12 / opt_einsum greedy : rust log10=18.6772 log2=45.000 contre cotengra 18.6772 45.000 : OK
+  chem1 / cotengra hyper (kahypar) : rust log10=9.0597 log2=23.170 contre cotengra 9.0597 23.170 : OK
+  chem1 / opt_einsum greedy : rust log10=9.9690 log2=25.585 contre cotengra 9.9690 25.585 : OK
+  chem2 / cotengra hyper (kahypar) : rust log10=12.1029 log2=33.925 contre cotengra 12.1029 33.925 : OK
+  chem2 / opt_einsum greedy : rust log10=15.7569 log2=37.170 contre cotengra 15.7569 37.170 : OK
