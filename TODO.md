@@ -5,10 +5,15 @@
 1. FAIT. Cycle 1 : glouton aléatoire à critère de réduction de taille, multi-start rayon (voir RESEARCH_LOG.md). Idée non retenue pour l'instant : partitionnement récursif (bissection), qui pourrait combler l'écart restant à cotengra pleine puissance (0,7 à 0,9 ordre sur l'entraînement).
 2. FAIT. Cycle 2 : reconfiguration locale de sous-arbres (DP exacte sur k = 8 feuilles) sur les 8 meilleurs arbres gloutons, mode RAM à plafond dur, record battu (-0,61 en moyenne d'entraînement). Reste à 0,24 ordre de cotengra pleine puissance.
 3. FAIT (échec, branche `cycle3-echec`, pas fusionné). Cycle 3 : partitionnement récursif en Rust (`src/partition.rs`), -0,042 contre -0,05 exigé, voir RESEARCH_LOG.md. Les squelettes de partition sont meilleurs que les gloutons avant reconfiguration mais la reconfiguration les ramène au même niveau. Pistes pour la suite : reconfiguration plus forte (k plus grand, recuit, moves de rotation) qui profiterait aux squelettes de partition, plafond RAM en objectif combiné (cycle 4), partition à poids de sommet et arêtes externes comme kahypar, k-way.
-4. Cycle 4 : équilibrage FLOPs contre RAM, ou slicing d'indices, avec objectif combiné explicite et vérification numérique sur petits réseaux.
+4. FAIT. Cycle 4 : pipeline hybride (portfolio glouton/partition, reconfiguration, recuit sur l'arbre par rotations, vagues, plafond RAM = cotengra via `max_width`), record BATTU (-0,152 en moyenne d'entraînement contre le cycle 2 rejoué à 11 graines), objectif atteint sur 6 graphes d'entraînement sur 6 et 2 holdout sur 3, voir RESEARCH_LOG.md. Code fusionné sur master.
 5. Cycle 5 : portfolio parallèle (rayon, plusieurs graines et méthodes, meilleur arbre retenu), temps de calcul comparé à cotengra à budget égal.
 
 Règle de chaque cycle : tout arbre produit passe par `Tree::verify` avant d'être compté, et son coût est recalculé par cotengra (`pyref/crosscheck.py` étendu).
+
+## Après le cycle 4
+
+- Pistes si l'on rouvre l'algorithme : qaoa50_hold manque l'objectif de 0,005 ; ablation partition / recuit / vagues non faite ; compteur d'essais de nœud à réparer ; budget Lourd dépassé de 7 ms au pire.
+- Le cycle 5 (optimisation bas niveau, temps de calcul comparé à cotengra à budget égal) n'est PAS commencé.
 
 ## Restes de la phase 1
 

@@ -20,19 +20,19 @@ for gp in sorted(glob.glob(f"{root}/bench/graphs/*.json")):
                     cotengra_log2_width=c_w, concordent=bool(ok)))
     print(f"{name:<12} log10: rust {r['log10_flops']:.9f} cotengra {c_log10:.9f} | log2 width: rust {r['log2_width']:.6f} (avec entrées {r['log2_width_with_inputs']:.6f}) cotengra {c_w:.6f} | {'OK' if ok else 'DIFFERENT'}")
 json.dump(dict(cotengra_version=ctg.__version__, results=out), open(f"{root}/bench/crosscheck.json", "w"), indent=1)
-if not os.path.exists(f"{root}/bench/rust_paths/cycle3_rapide.json"): sys.exit(0 if ok_all else 1)
-
-# Cycle 3 : meilleur arbre Rapide du pipeline (glouton + reconfiguration), par graphe, recalculé par cotengra.
+# Cycle 4 : meilleur arbre Rapide et Lourd du pipeline hybride, par graphe, recalculé par cotengra (1e-9).
 import math
-p = f"{root}/bench/rust_paths/cycle3_rapide.json"
-if os.path.exists(p):
+ok2 = True
+for tag in ("cycle4_rapide", "cycle4_lourd"):
+    p = f"{root}/bench/rust_paths/{tag}.json"
+    if not os.path.exists(p):
+        continue
     rg = json.load(open(p))
-    ok2 = True
     for name, r in sorted(rg.items()):
         g = json.load(open(f"{root}/bench/graphs/{name}.json"))
         tree = ctg.ContractionTree.from_path(g["inputs"], g["output"], g["size_dict"], ssa_path=[tuple(x) for x in r["ssa_path"]])
         l10, w = math.log10(tree.contraction_cost()), float(tree.contraction_width())
         ok = abs(l10 - r["log10_flops"]) < 1e-9 and abs(w - r["log2_width"]) < 1e-9
         ok2 &= ok
-        print(f"cycle3 Rapide {name:<12} log10: rust {r['log10_flops']:.9f} cotengra {l10:.9f} | log2: rust {r['log2_width']:.6f} cotengra {w:.6f} | {'OK' if ok else 'DIFFERENT'}")
-    sys.exit(0 if (ok_all and ok2) else 1)
+        print(f"{tag} {name:<12} log10: rust {r['log10_flops']:.9f} cotengra {l10:.9f} | log2: rust {r['log2_width']:.6f} cotengra {w:.6f} | {'OK' if ok else 'DIFFERENT'}")
+sys.exit(0 if (ok_all and ok2) else 1)
