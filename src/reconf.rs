@@ -53,6 +53,7 @@ fn build(plan: &SubPlan, s: u32, id: usize, frontier: &[usize], nodes: &mut [cra
 
 /// Tente la reconfiguration du sous-arbre de `v` avec `k` feuilles. Vrai si le sous-arbre a été remplacé.
 pub fn try_node(g: &Hypergraph, t: &mut Tree, v: usize, k: usize, max_size: f64, rng: Option<&mut SplitMix>) -> bool {
+    crate::dp::TRIED_NODES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut frontier = vec![t.nodes[v].left.unwrap(), t.nodes[v].right.unwrap()];
     let mut internal = vec![v];
     let mut rng = rng;

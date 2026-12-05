@@ -472,3 +472,113 @@ fn reconf_mode_ram_respecte_le_plafond() {
         assert!(c1.flops <= c0.flops * (1.0 + 1e-12), "réseau {i} : coût monté");
     }
 }
+
+// ---------- Cycle 3 : partitionnement (seuils fixés dans RESEARCH_LOG.md avant la première exécution) ----------
+use crate::partition::{balance_bound, bisect, cut_cost, part_params, partition_path, subgraph, PartParams};
+
+fn grille(r: usize, c: usize) -> Hypergraph {
+    let mut inputs = vec![Vec::new(); r * c];
+    let mut dims = Vec::new();
+    for i in 0..r {
+        for j in 0..c {
+            if j + 1 < c {
+                inputs[i * c + j].push(dims.len());
+                inputs[i * c + j + 1].push(dims.len());
+                dims.push(2);
+            }
+            if i + 1 < r {
+                inputs[i * c + j].push(dims.len());
+                inputs[(i + 1) * c + j].push(dims.len());
+                dims.push(2);
+            }
+        }
+    }
+    let labels = (0..dims.len()).map(|i| format!("b{i}")).collect();
+    Hypergraph::new(labels, dims, inputs, vec![]).unwrap()
+}
+
+fn reseaux_partition() -> Vec<Hypergraph> {
+    vec![grille(8, 8), qaoa(40, 2, 1), sycamore(5, 5, 12), chem_like(25, 3, 2, 0, &[2, 2, 3], 7), small_graphs()[1].0.clone(), small_graphs()[3].0.clone()]
+}
+
+#[test]
+fn partition_squelettes_valides_et_verite_numerique() {
+    // (a) 5 petits réseaux, 3 graines : verify + contraction numérique à 1e-6, 15 sur 15
+    let mut ok = 0;
+    for (k, (g, _, _)) in small_graphs().into_iter().enumerate() {
+        for s in 0..3u64 {
+            let (mut pp, rng) = part_params(s, k as u64);
+            pp.cutoff = 4; // force au moins une bisection sur les petits réseaux
+            let path = partition_path(&g, pp, rng);
+            let t = Tree::from_ssa(&g, &path).unwrap();
+            t.verify(&g).unwrap();
+            if g.n_tensors() <= 12 && k != 4 {
+                let ts = random_tensors(&g, 300 + k as u64);
+                let r = contract_tree(&g, &t, &ts, false);
+                assert!(rel_diff(&g, &r, &einsum_naive(&g, &ts), &g.output) < 1e-6, "partition vs einsum, réseau {k}");
+            }
+            ok += 1;
+        }
+    }
+    assert_eq!(ok, 15);
+    // et sur les grands réseaux du banc de test : verify seulement
+    for g in reseaux_partition() {
+        let (pp, rng) = part_params(1, 2);
+        let t = Tree::from_ssa(&g, &partition_path(&g, pp, rng)).unwrap();
+        t.verify(&g).unwrap();
+    }
+}
+
+#[test]
+fn bisection_equilibre_et_coupe_fm_egale_coupe_recalculee() {
+    // (b) et (c) : 6 réseaux x 3 epsilon x 3 graines = 54 bisections, 0 violation, 0 écart
+    let mut n = 0;
+    for g in reseaux_partition() {
+        let hg = subgraph(&g, &(0..g.n_tensors()).collect::<Vec<_>>());
+        for eps in [0.05, 0.10, 0.25] {
+            for s in 0..3u64 {
+                let mut rng = SplitMix(1000 + s);
+                let b = bisect(&hg, eps, &mut rng);
+                let w = hg.total();
+                let bound = balance_bound(w, eps);
+                let w0: i64 = (0..hg.nv()).filter(|&v| b.side[v] == 0).map(|v| hg.vw[v]).sum();
+                assert!(w0 <= bound && w - w0 <= bound, "déséquilibre : {w0} / {} (borne {bound})", w - w0);
+                assert!(w0 > 0 && w - w0 > 0);
+                assert_eq!(b.cut_fm, cut_cost(&hg, &b.side), "coupe FM différente de la coupe recalculée");
+                n += 1;
+            }
+        }
+    }
+    assert_eq!(n, 54);
+}
+
+#[test]
+fn bisection_controle_positif_grille_8x8() {
+    // (d) la coupe droite au milieu coûte 8 liaisons de poids 1000 ; au moins 4 graines sur 5 doivent faire <= 8000
+    let g = grille(8, 8);
+    let hg = subgraph(&g, &(0..64).collect::<Vec<_>>());
+    assert_eq!(hg.pins.len(), 112);
+    let mut bons = 0;
+    let mut coupes = vec![];
+    for s in 0..5u64 {
+        let b = bisect(&hg, 0.10, &mut SplitMix(s));
+        coupes.push(b.cut_fm);
+        if b.cut_fm <= 8000 {
+            bons += 1;
+        }
+    }
+    eprintln!("coupes grille 8x8 (graines 0 à 4) : {coupes:?}");
+    assert!(bons >= 4, "coupes {coupes:?}");
+    // le détecteur n'est pas aveugle : une coupe aléatoire est bien pire
+    let mut r = SplitMix(9);
+    let side: Vec<u8> = (0..64).map(|_| (r.next_u64() & 1) as u8).collect();
+    assert!(cut_cost(&hg, &side) > 8000);
+}
+
+#[test]
+fn partition_params_dans_les_plages() {
+    for i in 0..200 {
+        let (p, _): (PartParams, _) = part_params(3, i);
+        assert!((0.02..=0.25).contains(&p.eps) && (6..=30).contains(&p.cutoff));
+    }
+}

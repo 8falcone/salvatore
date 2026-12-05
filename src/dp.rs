@@ -115,6 +115,11 @@ pub fn optimal_sub(dims: &[usize], leaves: &[Vec<usize>], out: &[usize]) -> Opti
 /// Comme `optimal_sub`, avec un plafond de RAM : tout intermédiaire (sous-ensemble de 2 feuilles ou
 /// plus) dont la taille (produit des dimensions de ses indices conservés) dépasse `max_size` est
 /// interdit. Renvoie un coût infini si aucun plan ne respecte le plafond.
+/// Cycle 3 : nombre de sous-arbres ignorés parce qu'ils dépassent 128 indices distincts (compteur global).
+pub static SKIPPED_128: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// Cycle 3 : nombre d'appels de `try_node` (essais de nœud), pour le rapport avec `SKIPPED_128`.
+pub static TRIED_NODES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 pub fn optimal_sub_cap(dims: &[usize], leaves: &[Vec<usize>], out: &[usize], max_size: f64) -> Option<SubPlan> {
     let k = leaves.len();
     if !(2..=16).contains(&k) {
@@ -124,6 +129,7 @@ pub fn optimal_sub_cap(dims: &[usize], leaves: &[Vec<usize>], out: &[usize], max
     loc.sort_unstable();
     loc.dedup();
     if loc.len() > 128 {
+        SKIPPED_128.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         return None;
     }
     let pos = |i: usize| loc.binary_search(&i).unwrap();

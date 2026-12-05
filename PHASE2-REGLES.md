@@ -28,3 +28,20 @@ Sinon le cycle est consigné comme échec ou résultat neutre, et son code ne va
 - `RESEARCH_LOG.md` reçoit une entrée par cycle : hypothèse, chiffres complets (entraînement, holdout, les deux budgets si pertinent), verdict selon le critère ci-dessus, échecs compris.
 - Un commit par cycle qui bat le record, message en français terminé par `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Pas de push.
 - Prose sans tiret cadratin ni double tiret.
+
+## Ajout du 2026-12-05, décisions de Jules après le cycle 2 (écrit avant tout résultat du cycle 4)
+
+### Objectif de victoire contre cotengra pleine puissance
+- Référence : cotengra pleine puissance (`max_repeats=128`, `parallel=8`), mesuré sur **3 graines** ; on prend la médiane. Mesure lancée seule sur la machine, après la fin des bancs Rust chronométrés, jamais en parallèle. Passage à 5 graines avant `REPORT.md` si les scores sont serrés.
+- **Circuits** (qaoa*, syc*) : Rust au budget Lourd (10 s), en médiane des 5 graines, doit être ≤ médiane cotengra pleine puissance + 0,05 en log10(flops), graphe par graphe.
+- **Chimie** (chem*) : même exigence au budget Rapide (1 s).
+- Le tableau d'objectif est calculé par le code, graphe par graphe, entraînement et holdout séparés.
+
+### Équité sur la RAM
+- Le plafond de largeur devient un **paramètre d'entrée du problème** (`--max-width`, en log2), et non une constante de l'optimiseur. Sans paramètre, le comportement actuel est conservé : plafond = largeur du meilleur squelette.
+- Pour la comparaison à cotengra pleine puissance, le banc passe à Rust, sur chaque graphe, `max_width` = la largeur log2 de l'arbre de cotengra pleine puissance (médiane des graines). Le plafond de Rust n'est donc jamais plus sévère que la RAM réellement consommée par cotengra. C'est une donnée du problème fournie par le banc. L'optimiseur ne lit jamais les fichiers de cotengra.
+- Le sous-critère 3 du record devient : log2(RAM) ≤ max(RAM du record précédent + 1 bit, `max_width` fourni), sur chaque graphe d'entraînement.
+
+### Cycle 4, priorités ajoutées
+- Progression monotone en fonction du budget. On garde strictement le meilleur arbre, toutes passes confondues, et on découpe le budget en paliers pour ne pas affamer l'exploration au profit d'un seul long raffinement. Un test vérifie, sur l'entraînement, que la médiane à 10 s n'est jamais pire que la médiane à 1 s, avec une tolérance de 0,02 en log10(flops), écrite ici avant la mesure.
+- Supprimer la limite des 128 indices de la DP locale (bitset fixe `[u64; 4]` ou `[u64; 8]`, sans allocation), si le compteur du cycle 3 montre qu'elle se déclenche sur chem2 ou syc6x6.

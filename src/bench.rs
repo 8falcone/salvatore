@@ -56,12 +56,12 @@ fn m_pipeline(p: Params) -> impl Fn(&Hypergraph, Duration, u64) -> (Vec<(usize, 
     }
 }
 
-/// Médianes Rapide du cycle 1, recopiées de RESEARCH_LOG.md (référence du record, fixée avant le cycle 2) :
+/// (cycle 3 : médianes Rapide du CYCLE 2, bench/bench_output_cycle2.txt, fixées avant le cycle 3.) Anciennement : médianes Rapide du cycle 1, recopiées de RESEARCH_LOG.md (référence du record, fixée avant le cycle 2) :
 /// (graphe, log10(flops), log2(RAM)).
 const CYCLE1_REF: [(&str, f64, f64); 9] = [
-    ("qaoa40_p2", 8.354, 20.0), ("qaoa60_p2", 10.078, 24.0), ("syc5x5_d12", 9.820, 25.0),
-    ("syc6x6_d12", 13.138, 32.0), ("chem1", 9.471, 24.75), ("chem2", 12.862, 31.17),
-    ("qaoa50_hold", 9.742, 22.0), ("syc5x6_hold", 10.892, 26.0), ("chem_hold", 9.766, 23.75),
+    ("qaoa40_p2", 7.613, 19.0), ("qaoa60_p2", 9.412, 24.0), ("syc5x5_d12", 9.240, 23.0),
+    ("syc6x6_d12", 11.912, 32.0), ("chem1", 9.060, 23.17), ("chem2", 12.815, 31.17),
+    ("qaoa50_hold", 9.034, 23.0), ("syc5x6_hold", 10.098, 26.0), ("chem_hold", 9.694, 23.75),
 ];
 
 fn checked_cost(g: &Hypergraph, path: &[(usize, usize)], what: &str) -> (f64, f64) {
@@ -130,8 +130,12 @@ pub fn run_bench(args: &[String]) {
         ntop: opt("--ntop").map(|x| x as usize).unwrap_or(DEFAULT.ntop),
         k: opt("--k").map(|x| x as usize).unwrap_or(DEFAULT.k),
         ram_cap: opt("--ram").map(|x| x != 0.0).unwrap_or(DEFAULT.ram_cap),
+        part: opt("--part").map(|x| x != 0.0).unwrap_or(DEFAULT.part),
+        cap_mode: opt("--capmode").map(|x| x as u8).unwrap_or(DEFAULT.cap_mode),
     };
-    println!("paramètres du pipeline cycle 2 : {params:?}");
+    let params_c2 = Params { part: false, ..params };
+    let mut diag_all: Vec<(String, String, bool, Vec<crate::pipeline::Diag>)> = Vec::new();
+    println!("paramètres du pipeline cycle 3 : {params:?}");
     let skip_c1 = args.iter().any(|a| a == "--sans-cycle1");
     let refs: Option<serde_json::Value> = std::fs::read_to_string("bench/cotengra_ref.json")
         .ok()
@@ -145,6 +149,11 @@ pub fn run_bench(args: &[String]) {
     for (name, g, hold) in all_graphs() {
         if train_only && hold {
             continue;
+        }
+        if let Some(i) = args.iter().position(|a| a == "--only") {
+            if args.get(i + 1).map(|s| s.as_str()) != Some(name.as_str()) {
+                continue;
+            }
         }
         let mut rows: Vec<Stat> = Vec::new();
         // greedy de la phase 1 : déterministe, une seule exécution
@@ -161,16 +170,25 @@ pub fn run_bench(args: &[String]) {
                 let (st, _) = run_method(&name, &g, hold, &label, &m_randgreedy, Duration::from_secs_f64(secs));
                 rows.push(st);
             }
-            let label = format!("rust cycle2 {bn}");
+            let label = format!("rust cycle3 {bn}");
+            crate::pipeline::DIAGS.lock().unwrap().clear();
             let (st, best_path) = run_method(&name, &g, hold, &label, &m_pipeline(params), Duration::from_secs_f64(secs));
+            diag_all.push((name.clone(), label.clone(), hold, std::mem::take(&mut *crate::pipeline::DIAGS.lock().unwrap())));
             if bn == "Rapide" {
-                let (a, b) = checked_cost(&g, &best_path, "meilleur Rapide cycle 2");
+                let (a, b) = checked_cost(&g, &best_path, "meilleur Rapide cycle 3");
                 rapide_paths.insert(name.clone(), json!({"graph": name, "ssa_path": best_path, "log10_flops": a, "log2_width": b}));
             }
             rows.push(st);
+            if bn == "Rapide" {
+                let label = "rust cycle2 Rapide (rejeu)".to_string();
+                let (st, _) = run_method(&name, &g, hold, &label, &m_pipeline(params_c2), Duration::from_secs_f64(secs));
+                let ds = std::mem::take(&mut *crate::pipeline::DIAGS.lock().unwrap());
+                diag_all.push((name.clone(), label, hold, ds));
+                rows.push(st);
+            }
         }
         if let Some(&(_, a, b)) = CYCLE1_REF.iter().find(|r| r.0 == name) {
-            rows.push(Stat { graph: name.clone(), holdout: hold, label: "rust cycle 1 Rapide (log)".into(), l10_med: a, l10_best: a,
+            rows.push(Stat { graph: name.clone(), holdout: hold, label: "rust cycle 2 Rapide (log)".into(), l10_med: a, l10_best: a,
                 l2_med: b, l2_best: b, ms_med: 1000.0, draws_per_s: None, stage1_l10: None });
         }
         if let Some(v) = &refs {
@@ -232,10 +250,33 @@ pub fn run_bench(args: &[String]) {
         println!("  {:<12} {:<20} glouton seul {:.3} -> final {:.3} (gain {:+.3})", s.graph, s.label, s.stage1_l10.unwrap(), s.l10_med, s.l10_med - s.stage1_l10.unwrap());
     }
     let _ = &debit;
-    verdict(&stats, "rust cycle2 Rapide", "rust cycle 1 Rapide (log)");
-    if stats.iter().any(|s| s.label == "rust randgreedy Rapide") {
-        println!("\n(information : même verdict contre le rejeu du cycle 1 dans cette session)");
-        verdict(&stats, "rust cycle2 Rapide", "rust randgreedy Rapide");
+    verdict(&stats, "rust cycle3 Rapide", "rust cycle 2 Rapide (log)");
+    if stats.iter().any(|s| s.label == "rust cycle2 Rapide (rejeu)") {
+        println!("\n(information : même verdict contre le rejeu du cycle 2 dans cette session)");
+        verdict(&stats, "rust cycle3 Rapide", "rust cycle2 Rapide (rejeu)");
+    }
+    println!("\nDIAGNOSTIC du pipeline (par graphe et budget, sur 5 graines) : part des meilleurs arbres finaux issus de la partition, squelette seul, largeur, sous-arbres ignorés (> 128 indices) sur essais de nœud");
+    let mut tot: std::collections::BTreeMap<String, (usize, usize, usize, u64, u64)> = Default::default();
+    for (name, label, hold, ds) in &diag_all {
+        if ds.is_empty() { continue; }
+        let n = ds.len();
+        let fp = ds.iter().filter(|d| d.final_from_part).count();
+        let bp = ds.iter().filter(|d| d.best_skel_part).count();
+        let sk: u64 = ds.iter().map(|d| d.skipped_128).sum();
+        let tr: u64 = ds.iter().map(|d| d.tried_nodes).sum();
+        let med = |f: &dyn Fn(&crate::pipeline::Diag) -> f64| median(&mut ds.iter().map(f).collect::<Vec<f64>>());
+        println!("  {:<12} {:<28} final-partition {fp}/{n}  squelette-partition {bp}/{n}  skel l10 glouton {:.3} partition {:.3}  largeur0 {:.2} -> finale {:.2}  nb squelettes g {:.0} p {:.0}  ignores128 {sk}/{tr} essais",
+            if *hold { format!("{name}*") } else { name.clone() }, label, med(&|d| d.skel_greedy_l10), med(&|d| d.skel_part_l10), med(&|d| d.width0), med(&|d| d.final_width), med(&|d| d.n_skel_greedy as f64), med(&|d| d.n_skel_part as f64));
+        if args.iter().any(|a| a == "--diag-seeds") {
+            for (i, d) in ds.iter().enumerate() {
+                println!("      graine {i} : largeur0 {:.2} finale {:.2} final l10 {:.3} final-partition {} skel l10 g {:.3} p {:.3} ignores128 {}/{}", d.width0, d.final_width, d.final_l10, d.final_from_part, d.skel_greedy_l10, d.skel_part_l10, d.skipped_128, d.tried_nodes);
+            }
+        }
+        let e = tot.entry(format!("{label} {}", if *hold { "holdout" } else { "entrainement" })).or_default();
+        e.0 += n; e.1 += fp; e.2 += bp; e.3 += sk; e.4 += tr;
+    }
+    for (k, (n, fp, bp, sk, tr)) in &tot {
+        println!("  TOTAL {k} : meilleur arbre final issu de la partition {fp}/{n} ({:.0} %), glouton {}/{n} ; meilleur squelette issu de la partition {bp}/{n} ; sous-arbres ignorés pour > 128 indices : {sk} sur {tr} essais de nœud", 100.0 * *fp as f64 / *n as f64, n - fp);
     }
     if !checks.is_empty() {
         let bad: Vec<&String> = checks.iter().filter(|c| !c.ends_with("OK")).collect();
@@ -244,8 +285,8 @@ pub fn run_bench(args: &[String]) {
             println!("  {b}");
         }
     }
-    if !train_only && !rapide_only {
-        let _ = std::fs::write("bench/rust_paths/cycle2_rapide.json", serde_json::to_string(&rapide_paths).unwrap());
+    if args.iter().any(|a| a == "--write-paths") {
+        let _ = std::fs::write("bench/rust_paths/cycle3_rapide.json", serde_json::to_string(&rapide_paths).unwrap());
     }
 }
 

@@ -1,0 +1,164 @@
+paramètres du pipeline cycle 3 : Params { frac: 0.3, ntop: 8, k: 8, ram_cap: true, part: true, cap_mode: 1 }
+(* = holdout ; l10 = log10(flops), l2 = log2(taille du plus grand intermédiaire) ; 5 graines, médiane et meilleur)
+graphe       méthode                          l10 méd  l10 best   l2 méd  l2 best   temps ms   tirages/s
+qaoa40_p2    rust greedy min-flops (ph.1)      11.479    11.479    26.00    26.00        1.0           -
+qaoa40_p2    rust cycle3 Rapide                 7.616     7.613    19.00    19.00     1000.5         316
+qaoa40_p2    rust cycle2 Rapide (rejeu)         7.613     7.612    19.00    19.00     1000.5        2488
+qaoa40_p2    rust cycle 2 Rapide (log)          7.613     7.613    19.00    19.00     1000.0           -
+qaoa40_p2    cotengra Rapide                    9.687     8.796    24.00    23.00     3132.1           -
+qaoa40_p2    cotengra pleine puissance          7.688     7.688    19.00    19.00    63471.9           -
+
+qaoa60_p2    rust greedy min-flops (ph.1)      16.052    16.052    38.00    38.00        1.4           -
+qaoa60_p2    rust cycle3 Rapide                 9.361     9.268    24.00    24.00     1000.6         217
+qaoa60_p2    rust cycle2 Rapide (rejeu)         9.412     9.308    24.00    23.00     1000.5        1871
+qaoa60_p2    rust cycle 2 Rapide (log)          9.412     9.412    24.00    24.00     1000.0           -
+qaoa60_p2    cotengra Rapide                   13.076    10.301    37.00    28.00     7322.2           -
+qaoa60_p2    cotengra pleine puissance          9.314     9.314    24.00    24.00   139337.2           -
+
+syc5x5_d12   rust greedy min-flops (ph.1)      14.176    14.176    34.00    34.00        0.9           -
+syc5x5_d12   rust cycle3 Rapide                 9.057     9.053    23.00    23.00     1000.9         210
+syc5x5_d12   rust cycle2 Rapide (rejeu)         9.240     9.056    23.00    23.00     1000.8        1617
+syc5x5_d12   rust cycle 2 Rapide (log)          9.240     9.240    23.00    23.00     1000.0           -
+syc5x5_d12   cotengra Rapide                   11.943     9.612    33.00    25.00     5793.7           -
+syc5x5_d12   cotengra pleine puissance          9.064     9.064    23.00    23.00   103803.5           -
+
+syc6x6_d12   rust greedy min-flops (ph.1)      21.073    21.073    49.00    49.00        2.4           -
+syc6x6_d12   rust cycle3 Rapide                11.979    11.774    32.00    31.00     1001.2         148
+syc6x6_d12   rust cycle2 Rapide (rejeu)        11.912    11.828    32.00    30.00     1000.9        1083
+syc6x6_d12   rust cycle 2 Rapide (log)         11.912    11.912    32.00    32.00     1000.0           -
+syc6x6_d12   cotengra Rapide                   13.620    12.119    34.00    34.00     8469.8           -
+syc6x6_d12   cotengra pleine puissance         11.385    11.385    30.00    30.00   169900.0           -
+
+chem1        rust greedy min-flops (ph.1)      10.717    10.717    25.17    25.17        0.1           -
+chem1        rust cycle3 Rapide                 9.060     9.060    23.17    23.17     1000.2        7370
+chem1        rust cycle2 Rapide (rejeu)         9.139     9.060    23.75    23.17     1000.4       31970
+chem1        rust cycle 2 Rapide (log)          9.060     9.060    23.17    23.17     1000.0           -
+chem1        cotengra Rapide                    9.060     9.060    23.17    23.17     1024.6           -
+chem1        cotengra pleine puissance          9.060     9.060    23.17    23.17     2393.0           -
+
+chem2        rust greedy min-flops (ph.1)      15.239    15.239    36.34    36.34        0.2           -
+chem2        rust cycle3 Rapide                12.815    12.785    31.17    31.17     1000.2        3591
+chem2        rust cycle2 Rapide (rejeu)        12.815    12.815    31.17    31.17     1000.3       17795
+chem2        rust cycle 2 Rapide (log)         12.815    12.815    31.17    31.17     1000.0           -
+chem2        cotengra Rapide                   12.110    12.103    33.92    33.92     1017.5           -
+chem2        cotengra pleine puissance         12.103    12.103    33.92    33.92     4350.2           -
+
+qaoa50_hold* rust greedy min-flops (ph.1)      17.763    17.763    42.00    42.00        1.5           -
+qaoa50_hold* rust cycle3 Rapide                 8.906     8.860    22.00    22.00     1000.5         276
+qaoa50_hold* rust cycle2 Rapide (rejeu)         9.094     8.924    23.00    22.00     1000.6        2084
+qaoa50_hold* rust cycle 2 Rapide (log)          9.034     9.034    23.00    23.00     1000.0           -
+qaoa50_hold* cotengra Rapide                   11.234     8.812    31.00    23.00     4229.0           -
+qaoa50_hold* cotengra pleine puissance          8.777     8.777    23.00    23.00    91922.3           -
+
+syc5x6_hold* rust greedy min-flops (ph.1)      15.078    15.078    37.00    37.00        1.2           -
+syc5x6_hold* rust cycle3 Rapide                10.012     9.881    26.00    25.00     1000.9         184
+syc5x6_hold* rust cycle2 Rapide (rejeu)        10.054     9.983    26.00    25.00     1000.8        1484
+syc5x6_hold* rust cycle 2 Rapide (log)         10.098    10.098    26.00    26.00     1000.0           -
+syc5x6_hold* cotengra Rapide                   14.323    11.220    40.00    31.00     8430.2           -
+syc5x6_hold* cotengra pleine puissance          9.816     9.816    26.00    26.00   112081.9           -
+
+chem_hold*   rust greedy min-flops (ph.1)      11.969    11.969    28.34    28.34        0.2           -
+chem_hold*   rust cycle3 Rapide                 9.694     9.694    23.75    23.75     1000.6        3048
+chem_hold*   rust cycle2 Rapide (rejeu)         9.694     9.694    23.75    23.75     1000.2       22981
+chem_hold*   rust cycle 2 Rapide (log)          9.694     9.694    23.75    23.75     1000.0           -
+chem_hold*   cotengra Rapide                    9.694     9.694    23.75    23.75     1020.0           -
+chem_hold*   cotengra pleine puissance          9.694     9.694    23.75    23.75     3594.8           -
+
+Moyennes de log10(flops) par méthode (médiane des graines ; entre parenthèses, meilleur des graines)
+méthode                                      entraînement (6)                    holdout (3)
+rust greedy min-flops (ph.1)     14.789 (14.789) l2 34.75 n=6   14.937 (14.937) l2 35.78 n=3
+rust cycle3 Rapide                 9.981 (9.926) l2 25.39 n=6     9.537 (9.478) l2 23.92 n=3
+rust cycle2 Rapide (rejeu)        10.022 (9.947) l2 25.49 n=6     9.614 (9.534) l2 24.25 n=3
+rust cycle 2 Rapide (log)        10.009 (10.009) l2 25.39 n=6     9.609 (9.609) l2 24.25 n=3
+cotengra Rapide                  11.582 (10.332) l2 30.85 n=6    11.750 (9.909) l2 31.58 n=3
+cotengra pleine puissance          9.769 (9.769) l2 25.52 n=6     9.429 (9.429) l2 24.25 n=3
+
+Gain par étape du pipeline cycle 2 (log10 flops, médiane des 5 graines) : glouton seul sur frac*budget, puis après reconfiguration
+  qaoa40_p2    rust cycle3 Rapide   glouton seul 8.351 -> final 7.616 (gain -0.735)
+  qaoa40_p2    rust cycle2 Rapide (rejeu) glouton seul 8.500 -> final 7.613 (gain -0.887)
+  qaoa60_p2    rust cycle3 Rapide   glouton seul 10.246 -> final 9.361 (gain -0.885)
+  qaoa60_p2    rust cycle2 Rapide (rejeu) glouton seul 10.078 -> final 9.412 (gain -0.666)
+  syc5x5_d12   rust cycle3 Rapide   glouton seul 9.121 -> final 9.057 (gain -0.064)
+  syc5x5_d12   rust cycle2 Rapide (rejeu) glouton seul 10.187 -> final 9.240 (gain -0.947)
+  syc6x6_d12   rust cycle3 Rapide   glouton seul 12.684 -> final 11.979 (gain -0.704)
+  syc6x6_d12   rust cycle2 Rapide (rejeu) glouton seul 13.297 -> final 11.912 (gain -1.385)
+  chem1        rust cycle3 Rapide   glouton seul 9.484 -> final 9.060 (gain -0.425)
+  chem1        rust cycle2 Rapide (rejeu) glouton seul 9.472 -> final 9.139 (gain -0.332)
+  chem2        rust cycle3 Rapide   glouton seul 12.862 -> final 12.815 (gain -0.047)
+  chem2        rust cycle2 Rapide (rejeu) glouton seul 12.862 -> final 12.815 (gain -0.047)
+  qaoa50_hold  rust cycle3 Rapide   glouton seul 9.550 -> final 8.906 (gain -0.645)
+  qaoa50_hold  rust cycle2 Rapide (rejeu) glouton seul 9.974 -> final 9.094 (gain -0.880)
+  syc5x6_hold  rust cycle3 Rapide   glouton seul 10.612 -> final 10.012 (gain -0.599)
+  syc5x6_hold  rust cycle2 Rapide (rejeu) glouton seul 11.085 -> final 10.054 (gain -1.031)
+  chem_hold    rust cycle3 Rapide   glouton seul 9.714 -> final 9.694 (gain -0.020)
+  chem_hold    rust cycle2 Rapide (rejeu) glouton seul 9.766 -> final 9.694 (gain -0.072)
+
+VERDICT (calculé) : rust cycle3 Rapide contre rust cycle 2 Rapide (log), au budget Rapide, médiane des 5 graines
+  ENTRAINEMENT (6 graphes)
+    1. variation moyenne de log10(flops) = -0.0274 (exigé <= -0.05) : ECHEC
+    2. pire recul d'un graphe en log10(flops) = +0.0674 (exigé <= +0.10) : OK
+    3. pire recul de log2(RAM) = +0.000 bit (exigé <= +1) : OK
+       qaoa40_p2    dlog10 +0.003  dlog2 +0.00
+       qaoa60_p2    dlog10 -0.051  dlog2 +0.00
+       syc5x5_d12   dlog10 -0.183  dlog2 +0.00
+       syc6x6_d12   dlog10 +0.067  dlog2 +0.00
+       chem1        dlog10 -0.000  dlog2 -0.00
+       chem2        dlog10 -0.000  dlog2 -0.00
+  => RECORD NON BATTU (cycle consigné comme échec ou neutre)
+  holdout (information, ne règle rien) (3 graphes)
+    1. variation moyenne de log10(flops) = -0.0714 (exigé <= -0.05) : OK
+    2. pire recul d'un graphe en log10(flops) = -0.0001 (exigé <= +0.10) : OK
+    3. pire recul de log2(RAM) = +0.005 bit (exigé <= +1) : OK
+       qaoa50_hold  dlog10 -0.128  dlog2 -1.00
+       syc5x6_hold  dlog10 -0.086  dlog2 +0.00
+       chem_hold    dlog10 -0.000  dlog2 +0.00
+  => pas de signal de sur-ajustement détecté par ce test (gain moyen holdout -0.0714)
+
+(information : même verdict contre le rejeu du cycle 2 dans cette session)
+
+VERDICT (calculé) : rust cycle3 Rapide contre rust cycle2 Rapide (rejeu), au budget Rapide, médiane des 5 graines
+  ENTRAINEMENT (6 graphes)
+    1. variation moyenne de log10(flops) = -0.0406 (exigé <= -0.05) : ECHEC
+    2. pire recul d'un graphe en log10(flops) = +0.0672 (exigé <= +0.10) : OK
+    3. pire recul de log2(RAM) = +0.000 bit (exigé <= +1) : OK
+       qaoa40_p2    dlog10 +0.003  dlog2 +0.00
+       qaoa60_p2    dlog10 -0.052  dlog2 +0.00
+       syc5x5_d12   dlog10 -0.183  dlog2 +0.00
+       syc6x6_d12   dlog10 +0.067  dlog2 +0.00
+       chem1        dlog10 -0.079  dlog2 -0.58
+       chem2        dlog10 +0.000  dlog2 +0.00
+  => RECORD NON BATTU (cycle consigné comme échec ou neutre)
+  holdout (information, ne règle rien) (3 graphes)
+    1. variation moyenne de log10(flops) = -0.0766 (exigé <= -0.05) : OK
+    2. pire recul d'un graphe en log10(flops) = +0.0000 (exigé <= +0.10) : OK
+    3. pire recul de log2(RAM) = +0.000 bit (exigé <= +1) : OK
+       qaoa50_hold  dlog10 -0.188  dlog2 -1.00
+       syc5x6_hold  dlog10 -0.041  dlog2 +0.00
+       chem_hold    dlog10 +0.000  dlog2 +0.00
+  => pas de signal de sur-ajustement détecté par ce test (gain moyen holdout -0.0766)
+
+DIAGNOSTIC du pipeline (par graphe et budget, sur 5 graines) : part des meilleurs arbres finaux issus de la partition, squelette seul, largeur, sous-arbres ignorés (> 128 indices) sur essais de nœud
+  qaoa40_p2    rust cycle3 Rapide           final-partition 0/5  squelette-partition 5/5  skel l10 glouton 8.948 partition 8.351  largeur0 21.00 -> finale 19.00  nb squelettes g 20 p 154  ignores128 0/436641 essais
+  qaoa40_p2    rust cycle2 Rapide (rejeu)   final-partition 0/5  squelette-partition 0/5  skel l10 glouton 8.500 partition inf  largeur0 20.00 -> finale 19.00  nb squelettes g 65 p 0  ignores128 0/432985 essais
+  qaoa60_p2    rust cycle3 Rapide           final-partition 4/5  squelette-partition 5/5  skel l10 glouton 10.853 partition 10.246  largeur0 26.00 -> finale 24.00  nb squelettes g 20 p 104  ignores128 0/454785 essais
+  qaoa60_p2    rust cycle2 Rapide (rejeu)   final-partition 0/5  squelette-partition 0/5  skel l10 glouton 10.078 partition inf  largeur0 24.00 -> finale 24.00  nb squelettes g 59 p 0  ignores128 0/522136 essais
+  syc5x5_d12   rust cycle3 Rapide           final-partition 5/5  squelette-partition 5/5  skel l10 glouton 10.540 partition 9.121  largeur0 25.00 -> finale 23.00  nb squelettes g 17 p 101  ignores128 0/414159 essais
+  syc5x5_d12   rust cycle2 Rapide (rejeu)   final-partition 0/5  squelette-partition 0/5  skel l10 glouton 10.187 partition inf  largeur0 25.00 -> finale 23.00  nb squelettes g 60 p 0  ignores128 0/471948 essais
+  syc6x6_d12   rust cycle3 Rapide           final-partition 4/5  squelette-partition 5/5  skel l10 glouton 13.655 partition 12.684  largeur0 33.00 -> finale 32.00  nb squelettes g 20 p 70  ignores128 0/450190 essais
+  syc6x6_d12   rust cycle2 Rapide (rejeu)   final-partition 0/5  squelette-partition 0/5  skel l10 glouton 13.297 partition inf  largeur0 32.00 -> finale 32.00  nb squelettes g 50 p 0  ignores128 0/468719 essais
+  chem1        rust cycle3 Rapide           final-partition 5/5  squelette-partition 4/5  skel l10 glouton 9.533 partition 9.501  largeur0 24.75 -> finale 23.17  nb squelettes g 41 p 3682  ignores128 0/531803 essais
+  chem1        rust cycle2 Rapide (rejeu)   final-partition 0/5  squelette-partition 0/5  skel l10 glouton 9.472 partition inf  largeur0 24.75 -> finale 23.75  nb squelettes g 98 p 0  ignores128 0/574905 essais
+  chem2        rust cycle3 Rapide           final-partition 1/5  squelette-partition 1/5  skel l10 glouton 12.862 partition 12.930  largeur0 31.17 -> finale 31.17  nb squelettes g 30 p 1792  ignores128 0/547181 essais
+  chem2        rust cycle2 Rapide (rejeu)   final-partition 0/5  squelette-partition 0/5  skel l10 glouton 12.862 partition inf  largeur0 31.17 -> finale 31.17  nb squelettes g 118 p 0  ignores128 0/575539 essais
+  qaoa50_hold* rust cycle3 Rapide           final-partition 5/5  squelette-partition 5/5  skel l10 glouton 10.639 partition 9.550  largeur0 25.00 -> finale 22.00  nb squelettes g 20 p 134  ignores128 0/468520 essais
+  qaoa50_hold* rust cycle2 Rapide (rejeu)   final-partition 0/5  squelette-partition 0/5  skel l10 glouton 9.974 partition inf  largeur0 24.00 -> finale 23.00  nb squelettes g 67 p 0  ignores128 0/499591 essais
+  syc5x6_hold* rust cycle3 Rapide           final-partition 5/5  squelette-partition 5/5  skel l10 glouton 11.622 partition 10.612  largeur0 28.00 -> finale 26.00  nb squelettes g 17 p 88  ignores128 0/480512 essais
+  syc5x6_hold* rust cycle2 Rapide (rejeu)   final-partition 0/5  squelette-partition 0/5  skel l10 glouton 11.085 partition inf  largeur0 26.00 -> finale 26.00  nb squelettes g 59 p 0  ignores128 0/525749 essais
+  chem_hold*   rust cycle3 Rapide           final-partition 5/5  squelette-partition 5/5  skel l10 glouton 9.772 partition 9.714  largeur0 23.92 -> finale 23.75  nb squelettes g 46 p 1521  ignores128 0/467910 essais
+  chem_hold*   rust cycle2 Rapide (rejeu)   final-partition 0/5  squelette-partition 0/5  skel l10 glouton 9.766 partition inf  largeur0 23.75 -> finale 23.75  nb squelettes g 133 p 0  ignores128 0/692240 essais
+  TOTAL rust cycle2 Rapide (rejeu) entrainement : meilleur arbre final issu de la partition 0/30 (0 %), glouton 30/30 ; meilleur squelette issu de la partition 0/30 ; sous-arbres ignorés pour > 128 indices : 0 sur 3046232 essais de nœud
+  TOTAL rust cycle2 Rapide (rejeu) holdout : meilleur arbre final issu de la partition 0/15 (0 %), glouton 15/15 ; meilleur squelette issu de la partition 0/15 ; sous-arbres ignorés pour > 128 indices : 0 sur 1717580 essais de nœud
+  TOTAL rust cycle3 Rapide entrainement : meilleur arbre final issu de la partition 19/30 (63 %), glouton 11/30 ; meilleur squelette issu de la partition 25/30 ; sous-arbres ignorés pour > 128 indices : 0 sur 2834759 essais de nœud
+  TOTAL rust cycle3 Rapide holdout : meilleur arbre final issu de la partition 15/15 (100 %), glouton 0/15 ; meilleur squelette issu de la partition 15/15 ; sous-arbres ignorés pour > 128 indices : 0 sur 1416942 essais de nœud
+
+Recalcul par Rust (vérificateur + coût) des arbres cotengra : 54 arbres, 0 divergents

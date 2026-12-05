@@ -3,6 +3,7 @@ mod bench;
 mod dp;
 mod randgreedy;
 mod reconf;
+mod partition;
 mod pipeline;
 mod cost;
 mod dense;
