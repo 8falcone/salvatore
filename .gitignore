@@ -1,3 +1,4 @@
 /target/
 /pyref/lib/
 __pycache__/
+.cargo/
