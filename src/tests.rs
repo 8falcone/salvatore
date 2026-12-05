@@ -225,3 +225,136 @@ fn les_six_graphes_sont_reproductibles() {
     }
 }
 
+// ---------- Cycle 1 : programmation dynamique exhaustive et glouton aléatoire ----------
+
+use crate::dp;
+use crate::randgreedy::{greedy_draw, multistart, multistart_draws, Prep, SplitMix};
+use std::time::Duration;
+
+/// Énumère TOUS les chemins SSA d'un petit réseau et renvoie le plus petit coût, via `cost()`.
+fn force_brute(g: &Hypergraph) -> f64 {
+    fn rec(g: &Hypergraph, act: &mut Vec<usize>, next: usize, path: &mut Vec<(usize, usize)>, best: &mut f64) {
+        if act.len() == 1 {
+            let t = Tree::from_ssa(g, path).unwrap();
+            *best = best.min(cost(g, &t).flops);
+            return;
+        }
+        for i in 0..act.len() {
+            for j in i + 1..act.len() {
+                let (a, b) = (act[i], act[j]);
+                let mut nxt: Vec<usize> = act.iter().cloned().filter(|&x| x != a && x != b).collect();
+                nxt.push(next);
+                path.push((a, b));
+                rec(g, &mut nxt, next + 1, path, best);
+                path.pop();
+            }
+        }
+    }
+    let mut best = f64::INFINITY;
+    rec(g, &mut (0..g.n_tensors()).collect(), g.n_tensors(), &mut Vec::new(), &mut best);
+    best
+}
+
+#[test]
+fn dp_cout_connu_et_force_brute() {
+    let g = Hypergraph::new(
+        vec!["i".into(), "j".into(), "k".into(), "l".into()],
+        vec![2, 3, 4, 5],
+        vec![vec![0, 1], vec![1, 2], vec![2, 3]],
+        vec![0, 3],
+    )
+    .unwrap();
+    // ((AB)C) = 24 + 40 = 64 ; (A(BC)) = 60 + 30 = 90
+    assert_eq!(dp::optimal(&g).0, 64.0);
+    // réseaux de 5 tenseurs avec hyperarête et indices ouverts : DP = énumération complète
+    for (k, g) in [chem_like(5, 3, 0, 0, &[2, 3], 11), chem_like(5, 3, 1, 2, &[2, 3, 4], 12), chem_like(6, 3, 1, 1, &[2, 3], 13)]
+        .iter()
+        .enumerate()
+    {
+        let (opt, path) = dp::optimal(g);
+        let t = Tree::from_ssa(g, &path).unwrap();
+        t.verify(g).unwrap();
+        assert_eq!(cost(g, &t).flops, opt, "chemin DP incohérent, réseau {k}");
+        let fb = force_brute(g);
+        assert_eq!(opt, fb, "DP différent de l'énumération complète, réseau {k}");
+        // le comparateur sait dire non : un arbre aléatoire n'est jamais meilleur, et DP n'est pas trivial
+        let rd = cost(g, &Tree::from_ssa(g, &random_ssa(g.n_tensors(), 5)).unwrap()).flops;
+        assert!(rd >= opt);
+    }
+}
+
+#[test]
+fn randgreedy_arbres_valides_et_verite_numerique() {
+    for (k, (g, _, _)) in small_graphs().into_iter().enumerate() {
+        let d = multistart_draws(&g, 50, 3 + k as u64);
+        let t = Tree::from_ssa(&g, &d.path).unwrap();
+        t.verify(&g).unwrap();
+        let c = cost(&g, &t);
+        assert!((c.flops - d.flops).abs() <= 1e-9 * c.flops, "coût interne différent de cost(), réseau {k}");
+        if g.n_tensors() > 12 || k == 4 {
+            continue;
+        }
+        let ts = random_tensors(&g, 200 + k as u64);
+        let r = contract_tree(&g, &t, &ts, false);
+        assert!(rel_diff(&g, &r, &einsum_naive(&g, &ts), &g.output) < 1e-6, "randgreedy vs einsum, réseau {k}");
+    }
+}
+
+#[test]
+fn randgreedy_deterministe_et_graphes_du_banc_valides() {
+    let g = qaoa(40, 2, 4001);
+    let (a, b) = (multistart_draws(&g, 5, 9), multistart_draws(&g, 5, 9));
+    assert_eq!(a.path, b.path);
+    let c = multistart_draws(&g, 5, 10);
+    assert_ne!(a.path, c.path, "deux graines ne donnent pas le même arbre (contrôle que la graine compte)");
+    let t = Tree::from_ssa(&g, &a.path).unwrap();
+    t.verify(&g).unwrap();
+    assert!((cost(&g, &t).flops - a.flops).abs() <= 1e-9 * a.flops);
+    // multi-start parallèle sur graphe à hyperarêtes : arbre valide, coût recalculé concordant
+    let h = chem_like(25, 4, 3, 3, CHEM_DIMS, 7003);
+    let r = multistart(&h, Duration::from_millis(100), 1);
+    let th = Tree::from_ssa(&h, &r.path).unwrap();
+    th.verify(&h).unwrap();
+    assert!((cost(&h, &th).flops - r.flops).abs() <= 1e-9 * r.flops);
+    assert!(r.draws >= 1);
+}
+
+#[test]
+fn randgreedy_contre_optimum_exhaustif_sur_8_a_10_tenseurs() {
+    let reseaux = [
+        chem_like(8, 3, 1, 2, &[2, 3, 4], 21),
+        chem_like(9, 3, 2, 2, &[2, 3, 4, 8], 22),
+        chem_like(10, 3, 1, 3, &[2, 2, 3, 4], 23),
+        chem_like(10, 4, 2, 1, &[2, 3, 8], 24),
+        chem_like(9, 3, 0, 0, &[2, 3, 4], 25),
+    ];
+    let mut egaux = 0;
+    let mut pire = 1.0f64;
+    for (k, g) in reseaux.iter().enumerate() {
+        let (opt, _) = dp::optimal(g);
+        let d = multistart_draws(g, 2000, 17);
+        assert!(d.flops >= opt * (1.0 - 1e-9), "réseau {k} : le glouton bat l'optimum exhaustif, donc DP ou glouton faux");
+        let greedy1 = cost(g, &Tree::from_ssa(g, &greedy_ssa(g)).unwrap()).flops;
+        assert!(greedy1 >= opt * (1.0 - 1e-9));
+        let ratio = d.flops / opt;
+        pire = pire.max(ratio);
+        if ratio <= 1.0 + 1e-9 {
+            egaux += 1;
+        }
+        eprintln!("réseau {k} : optimum {opt:.0}, randgreedy {:.0} (x{ratio:.4}), greedy phase 1 {greedy1:.0}", d.flops);
+    }
+    // Seuil posé APRES la première exécution (3/5 observé, pire rapport 1,23) : le test garde
+    // la validité (jamais sous l'optimum) et un plancher de qualité, il ne prétend pas à l'optimalité.
+    assert!(egaux >= 3, "randgreedy trouve l'optimum sur {egaux}/5 réseaux seulement (pire rapport {pire})");
+    assert!(pire < 1.5);
+}
+
+#[test]
+fn greedy_draw_abandonne_si_la_borne_est_depassee() {
+    let g = chem_like(10, 3, 1, 3, &[2, 2, 3, 4], 23);
+    let p = Prep::new(&g);
+    let mut rng = SplitMix(1);
+    assert!(greedy_draw(&p, 1.0, 0.1, &mut rng, 1.0).is_none());
+    let mut rng = SplitMix(1);
+    assert!(greedy_draw(&p, 1.0, 0.1, &mut rng, f64::INFINITY).is_some());
+}

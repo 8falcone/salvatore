@@ -20,12 +20,30 @@
    "concordent": true
   },
   {
+   "graph": "chem_hold",
+   "rust_log10_flops": 11.9689163771191,
+   "cotengra_log10_flops": 11.9689163771191,
+   "rust_log2_width": 28.339850002884624,
+   "rust_log2_width_with_inputs": 28.339850002884624,
+   "cotengra_log2_width": 28.339850002884624,
+   "concordent": true
+  },
+  {
    "graph": "qaoa40_p2",
    "rust_log10_flops": 11.47914286061197,
    "cotengra_log10_flops": 11.47914286061197,
    "rust_log2_width": 26.0,
    "rust_log2_width_with_inputs": 26.0,
    "cotengra_log2_width": 26.0,
+   "concordent": true
+  },
+  {
+   "graph": "qaoa50_hold",
+   "rust_log10_flops": 17.76331125895547,
+   "cotengra_log10_flops": 17.76331125895547,
+   "rust_log2_width": 42.0,
+   "rust_log2_width_with_inputs": 42.0,
+   "cotengra_log2_width": 42.0,
    "concordent": true
   },
   {
@@ -44,6 +62,15 @@
    "rust_log2_width": 34.0,
    "rust_log2_width_with_inputs": 34.0,
    "cotengra_log2_width": 34.0,
+   "concordent": true
+  },
+  {
+   "graph": "syc5x6_hold",
+   "rust_log10_flops": 15.078093841460163,
+   "cotengra_log10_flops": 15.078093841460163,
+   "rust_log2_width": 37.0,
+   "rust_log2_width_with_inputs": 37.0,
+   "cotengra_log2_width": 37.0,
    "concordent": true
   },
   {

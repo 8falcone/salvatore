@@ -7,6 +7,7 @@ use crate::cost::cost;
 use crate::generators::all_graphs;
 use crate::graph::Hypergraph;
 use crate::optimizer::greedy_ssa;
+use crate::randgreedy::multistart;
 use crate::tree::Tree;
 use serde_json::json;
 use std::time::{Duration, Instant};
@@ -40,11 +41,9 @@ fn fmin(v: &[f64]) -> f64 {
 /// Une méthode à budget : (graphe, budget, graine) -> (chemin SSA, tirages, temps réel).
 type Method = fn(&Hypergraph, Duration, u64) -> (Vec<(usize, usize)>, u64, Duration);
 
-fn m_randgreedy /* version du commit A : greedy phase 1, sans budget */(g: &Hypergraph, budget: Duration, seed: u64) -> (Vec<(usize, usize)>, u64, Duration) {
-    let _ = (budget, seed);
-    let t0 = Instant::now();
-    let p = greedy_ssa(g);
-    (p, 1, t0.elapsed())
+fn m_randgreedy(g: &Hypergraph, budget: Duration, seed: u64) -> (Vec<(usize, usize)>, u64, Duration) {
+    let r = multistart(g, budget, seed);
+    (r.path, r.draws, r.elapsed)
 }
 
 fn checked_cost(g: &Hypergraph, path: &[(usize, usize)], what: &str) -> (f64, f64) {
@@ -127,13 +126,18 @@ pub fn run_bench(args: &[String]) {
             l10_med: a, l10_best: a, l2_med: b, l2_best: b, ms_med: ms, draws_per_s: None });
         let budgets: Vec<(&str, f64)> = if rapide_only { vec![("Rapide", 1.0)] } else { vec![("Rapide", 1.0), ("Lourd", 10.0)] };
         for (bn, secs) in budgets {
-            let label = format!("rust greedy sans budget {bn}");
+            let label = format!("rust randgreedy {bn}");
             let (st, best_path) = run_method(&name, &g, hold, &label, m_randgreedy, Duration::from_secs_f64(secs), );
             if bn == "Rapide" {
                 let (a, b) = checked_cost(&g, &best_path, "meilleur Rapide");
                 rapide_paths.insert(name.clone(), json!({"graph": name, "ssa_path": best_path, "log10_flops": a, "log2_width": b}));
             }
             rows.push(st);
+        }
+        // débit sur 500 ms (graine 0)
+        {
+            let r = multistart(&g, Duration::from_millis(500), 0);
+            debit.push((name.clone(), r.draws, r.completed, r.elapsed.as_secs_f64() * 1e3));
         }
         if let Some(v) = &refs {
             let list = |key: &str| v[key].as_array().cloned().unwrap_or_default();

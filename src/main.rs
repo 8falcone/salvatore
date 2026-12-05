@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 mod bench;
+mod dp;
+mod randgreedy;
 mod cost;
 mod dense;
 mod generators;

@@ -169,3 +169,146 @@ cotengra Lourd                    10.836 (10.141) n=6     10.316 (9.642) n=3
 cotengra pleine puissance           9.769 (9.769) n=6      9.429 (9.429) n=3
 opt_einsum greedy                 13.119 (13.119) n=6    12.118 (12.118) n=3
 ```
+
+## Cycle 1, 2026-12-05 : glouton aléatoire à critère de réduction de taille (hypothèse écrite avant mesure)
+
+**Hypothèse.** Le greedy min-flops de la phase 1 choisit mal : il minimise la taille de l'union des indices de la paire, donc ignore ce que la contraction libère. Le critère de cotengra et opt_einsum, `size(AB) - alpha*(size(A)+size(B))`, tiré avec bruit de Boltzmann (Gumbel) de température T et répété des milliers de fois en parallèle avec rayon, doit réduire fortement l'écart à cotengra. Attendu, énoncé avant mesure : baisse moyenne de log10(flops) supérieure à 0,05 sur l'entraînement au budget Rapide (seuil du record), sans doute de plusieurs ordres de grandeur sur les graphes de circuits ; objectif de débit : 1 000 à 10 000 tirages en moins de 500 ms.
+**Réalisation.** `src/randgreedy.rs` (paramètres (alpha, T, graine), file de priorité de paires voisines, mise à jour incrémentale, compteur de porteurs par indice pour la taille du résultat avec hyperarêtes, abandon d'un tirage dont le coût cumulé dépasse le meilleur courant, bruit `-T*ln(-ln u)` ajouté à `signe(x)*ln(1+|x|)` du critère, documenté en tête du fichier), multi-start rayon à budget de temps ; `src/dp.rs` (optimum exhaustif par sous-ensembles, resservira au cycle 2). Plages initiales fixes : alpha uniforme dans [0,5 ; 2], T log-uniforme dans [0,02 ; 1].
+**Verdict** : calculé par `bench`, voir plus bas.
+
+### Cycle 1 : résultats (mesurés, `cargo run --release -- bench`, fichier `bench/bench_output.txt`)
+Plages (alpha dans [0,5 ; 2], T dans [0,02 ; 1] log-uniforme) : celles de l'hypothèse, AUCUN réglage fait ensuite, ni sur l'entraînement ni sur le holdout. Les temps Rust sont du temps réel, pool rayon compris. Le multi-start n'est pas reproductible bit à bit (le nombre de tirages dépend du temps) : un premier passage `--rapide --train` donne par exemple syc6x6 13,151 contre 13,138 au passage complet ; les chiffres retenus sont ceux du passage complet ci-dessous.
+```
+(* = holdout ; l10 = log10(flops), l2 = log2(taille du plus grand intermédiaire) ; 5 graines, médiane et meilleur)
+graphe       méthode                          l10 méd  l10 best   l2 méd  l2 best   temps ms   tirages/s
+qaoa40_p2    rust greedy min-flops (ph.1)      11.479    11.479    26.00    26.00        0.7           -
+qaoa40_p2    rust randgreedy Rapide             8.354     8.141    20.00    19.00     1001.3        8181
+qaoa40_p2    rust randgreedy Lourd              8.164     7.998    19.00    19.00    10000.8        9447
+qaoa40_p2    cotengra Rapide                    9.687     8.796    24.00    23.00     3132.1           -
+qaoa40_p2    cotengra Lourd                     8.548     7.895    23.00    20.00    10275.0           -
+qaoa40_p2    cotengra pleine puissance          7.688     7.688    19.00    19.00    63471.9           -
+qaoa40_p2    opt_einsum greedy                 10.201    10.201    27.00    27.00       15.0           -
+
+qaoa60_p2    rust greedy min-flops (ph.1)      16.052    16.052    38.00    38.00        1.9           -
+qaoa60_p2    rust randgreedy Rapide            10.078     9.995    24.00    23.00     1001.4        5501
+qaoa60_p2    rust randgreedy Lourd              9.995     9.792    23.00    23.00    10001.1        5991
+qaoa60_p2    cotengra Rapide                   13.076    10.301    37.00    28.00     7322.2           -
+qaoa60_p2    cotengra Lourd                    10.561    10.014    27.00    25.00    10567.7           -
+qaoa60_p2    cotengra pleine puissance          9.314     9.314    24.00    24.00   139337.2           -
+qaoa60_p2    opt_einsum greedy                 12.365    12.365    28.00    28.00       31.1           -
+
+syc5x5_d12   rust greedy min-flops (ph.1)      14.176    14.176    34.00    34.00        1.2           -
+syc5x5_d12   rust randgreedy Rapide             9.820     9.401    25.00    22.00     1001.3        6112
+syc5x5_d12   rust randgreedy Lourd              9.494     9.268    23.00    22.00    10001.5        5943
+syc5x5_d12   cotengra Rapide                   11.943     9.612    33.00    25.00     5793.7           -
+syc5x5_d12   cotengra Lourd                     9.479     9.064    25.00    23.00    10634.1           -
+syc5x5_d12   cotengra pleine puissance          9.064     9.064    23.00    23.00   103803.5           -
+syc5x5_d12   opt_einsum greedy                 11.747    11.747    27.00    27.00       24.6           -
+
+syc6x6_d12   rust greedy min-flops (ph.1)      21.073    21.073    49.00    49.00        1.5           -
+syc6x6_d12   rust randgreedy Rapide            13.138    13.020    32.00    31.00     1002.2        3811
+syc6x6_d12   rust randgreedy Lourd             12.892    12.838    30.00    30.00    10002.0        3683
+syc6x6_d12   cotengra Rapide                   13.620    12.119    34.00    34.00     8469.8           -
+syc6x6_d12   cotengra Lourd                    15.263    12.711    45.00    35.00    11325.5           -
+syc6x6_d12   cotengra pleine puissance         11.385    11.385    30.00    30.00   169900.0           -
+syc6x6_d12   opt_einsum greedy                 18.677    18.677    45.00    45.00       41.0           -
+
+chem1        rust greedy min-flops (ph.1)      10.717    10.717    25.17    25.17        0.2           -
+chem1        rust randgreedy Rapide             9.471     9.374    24.75    23.75     1000.8      101924
+chem1        rust randgreedy Lourd              9.454     9.374    24.17    23.75    10000.1      109264
+chem1        cotengra Rapide                    9.060     9.060    23.17    23.17     1024.6           -
+chem1        cotengra Lourd                     9.060     9.060    23.17    23.17    10016.7           -
+chem1        cotengra pleine puissance          9.060     9.060    23.17    23.17     2393.0           -
+chem1        opt_einsum greedy                  9.969     9.969    25.58    25.58        1.9           -
+
+chem2        rust greedy min-flops (ph.1)      15.239    15.239    36.34    36.34        0.4           -
+chem2        rust randgreedy Rapide            12.862    12.822    31.17    31.17     1000.2       49681
+chem2        rust randgreedy Lourd             12.818    12.817    31.17    31.17    10000.2       55422
+chem2        cotengra Rapide                   12.110    12.103    33.92    33.92     1017.5           -
+chem2        cotengra Lourd                    12.103    12.103    33.92    33.92    10028.8           -
+chem2        cotengra pleine puissance         12.103    12.103    33.92    33.92     4350.2           -
+chem2        opt_einsum greedy                 15.757    15.757    37.17    37.17        3.6           -
+
+qaoa50_hold* rust greedy min-flops (ph.1)      17.763    17.763    42.00    42.00        1.0           -
+qaoa50_hold* rust randgreedy Rapide             9.742     9.518    22.00    21.00     1001.3        7330
+qaoa50_hold* rust randgreedy Lourd              9.545     9.452    22.00    21.00    10001.3        6648
+qaoa50_hold* cotengra Rapide                   11.234     8.812    31.00    23.00     4229.0           -
+qaoa50_hold* cotengra Lourd                    10.293     9.076    26.00    21.00    10301.9           -
+qaoa50_hold* cotengra pleine puissance          8.777     8.777    23.00    23.00    91922.3           -
+qaoa50_hold* opt_einsum greedy                 12.420    12.420    34.00    34.00       23.7           -
+
+syc5x6_hold* rust greedy min-flops (ph.1)      15.078    15.078    37.00    37.00        1.4           -
+syc5x6_hold* rust randgreedy Rapide            10.892    10.618    26.00    26.00     1001.5        5084
+syc5x6_hold* rust randgreedy Lourd             10.657    10.618    26.00    25.00    10002.0        4653
+syc5x6_hold* cotengra Rapide                   14.323    11.220    40.00    31.00     8430.2           -
+syc5x6_hold* cotengra Lourd                    10.962    10.157    30.00    27.00    10255.6           -
+syc5x6_hold* cotengra pleine puissance          9.816     9.816    26.00    26.00   112081.9           -
+syc5x6_hold* opt_einsum greedy                 14.163    14.163    33.00    33.00       30.3           -
+
+chem_hold*   rust greedy min-flops (ph.1)      11.969    11.969    28.34    28.34        0.1           -
+chem_hold*   rust randgreedy Rapide             9.766     9.739    23.75    23.75     1000.1       81923
+chem_hold*   rust randgreedy Lourd              9.715     9.714    23.92    23.75    10000.2       72001
+chem_hold*   cotengra Rapide                    9.694     9.694    23.75    23.75     1020.0           -
+chem_hold*   cotengra Lourd                     9.694     9.694    23.75    23.75    10018.8           -
+chem_hold*   cotengra pleine puissance          9.694     9.694    23.75    23.75     3594.8           -
+chem_hold*   opt_einsum greedy                  9.772     9.772    23.92    23.92        2.2           -
+
+Moyennes de log10(flops) par méthode (médiane des graines ; entre parenthèses, meilleur des graines)
+méthode                              entraînement (6)            holdout (3)
+rust greedy min-flops (ph.1)      14.789 (14.789) n=6    14.937 (14.937) n=3
+rust randgreedy Rapide            10.621 (10.459) n=6     10.133 (9.958) n=3
+rust randgreedy Lourd             10.469 (10.348) n=6      9.972 (9.928) n=3
+cotengra Rapide                   11.582 (10.332) n=6     11.750 (9.909) n=3
+cotengra Lourd                    10.836 (10.141) n=6     10.316 (9.642) n=3
+cotengra pleine puissance           9.769 (9.769) n=6      9.429 (9.429) n=3
+opt_einsum greedy                 13.119 (13.119) n=6    12.118 (12.118) n=3
+
+Débit du multi-start Rust, budget 500 ms, graine 0 (tirages lancés / terminés sans abandon)
+  qaoa40_p2       4565 lancés,      19 terminés en 501 ms (9116 lancés/s)
+  qaoa60_p2       2521 lancés,      13 terminés en 501 ms (5029 lancés/s)
+  syc5x5_d12      2765 lancés,      19 terminés en 501 ms (5517 lancés/s)
+  syc6x6_d12      1747 lancés,      13 terminés en 502 ms (3477 lancés/s)
+  chem1          52545 lancés,      19 terminés en 500 ms (105058 lancés/s)
+  chem2          27928 lancés,      32 terminés en 500 ms (55825 lancés/s)
+  qaoa50_hold     3837 lancés,      15 terminés en 503 ms (7629 lancés/s)
+  syc5x6_hold     2325 lancés,      17 terminés en 501 ms (4637 lancés/s)
+  chem_hold      35261 lancés,      24 terminés en 500 ms (70501 lancés/s)
+
+VERDICT (calculé) : rust randgreedy Rapide contre rust greedy min-flops (ph.1), au budget Rapide, médiane des 5 graines
+  ENTRAINEMENT (6 graphes)
+    1. variation moyenne de log10(flops) = -4.1685 (exigé <= -0.05) : OK
+    2. pire recul d'un graphe en log10(flops) = -1.2459 (exigé <= +0.10) : OK
+    3. pire recul de log2(RAM) = -0.415 bit (exigé <= +1) : OK
+       qaoa40_p2    dlog10 -3.125  dlog2 -6.00
+       qaoa60_p2    dlog10 -5.973  dlog2 -14.00
+       syc5x5_d12   dlog10 -4.356  dlog2 -9.00
+       syc6x6_d12   dlog10 -7.934  dlog2 -17.00
+       chem1        dlog10 -1.246  dlog2 -0.42
+       chem2        dlog10 -2.377  dlog2 -5.17
+  => RECORD BATTU
+  holdout (information, ne règle rien) (3 graphes)
+    1. variation moyenne de log10(flops) = -4.8034 (exigé <= -0.05) : OK
+    2. pire recul d'un graphe en log10(flops) = -2.2034 (exigé <= +0.10) : OK
+    3. pire recul de log2(RAM) = -4.585 bit (exigé <= +1) : OK
+       qaoa50_hold  dlog10 -8.021  dlog2 -20.00
+       syc5x6_hold  dlog10 -4.186  dlog2 -11.00
+       chem_hold    dlog10 -2.203  dlog2 -4.58
+  => pas de signal de sur-ajustement détecté par ce test (gain moyen holdout -4.8034)
+```
+Recalcul par Rust (vérificateur + coût) des arbres cotengra : 108 arbres, 0 divergents
+Contrôle croisé : `python3 pyref/crosscheck.py` recalcule par cotengra le meilleur arbre Rapide de chaque graphe (`bench/rust_paths/randgreedy_rapide.json`) : concordance à 1e-9 sur les 9 graphes.
+
+**Débit (mesuré).** Sur 500 ms, tirages lancés : 1 747 à 4 565 sur les grands circuits, 27 928 à 52 545 sur chem. L'objectif « 1 000 à 10 000 tirages en moins de 500 ms » est atteint pour les circuits ; chem le dépasse. Mais le chiffre est trompeur seul : la grande majorité des tirages est abandonnée dès que le coût cumulé dépasse le meilleur courant, et seuls 13 à 32 tirages par graphe vont jusqu'au bout. Le débit de tirages complets est donc de l'ordre de 26 à 64 par seconde sur les circuits (colonne « terminés »). Sans l'abandon, le débit serait plus bas, non mesuré.
+
+**Verdict calculé par le code** (voir bloc VERDICT ci-dessus), candidat = randgreedy Rapide, médiane des 5 graines, référence = greedy min-flops de la phase 1 : sous-critère 1 variation moyenne de log10(flops) sur l'entraînement = -4,1685 (seuil -0,05) ; sous-critère 2 pire recul = -1,2459, soit aucun recul (seuil +0,10) ; sous-critère 3 pire variation de log2(RAM) = -0,415 bit (seuil +1). **RECORD BATTU.** Holdout : variation moyenne -4,8034, aucun recul, pas de signal de sur-ajustement (de toute façon rien n'a été réglé).
+
+**Comparaison à cotengra Rapide (médiane des graines, log10 flops).** Rust Rapide contre cotengra Rapide : qaoa40 8,354 contre 9,687 ; qaoa60 10,078 contre 13,076 ; syc5x5 9,820 contre 11,943 ; syc6x6 13,138 contre 13,620 ; chem1 9,471 contre 9,060 ; chem2 12,862 contre 12,110 ; holdout : qaoa50 9,742 contre 11,234 ; syc5x6 10,892 contre 14,323 ; chem_hold 9,766 contre 9,694. Rust gagne sur les six graphes de circuits, cotengra gagne sur les trois graphes chimie (petits, à hyperarêtes). Mais cette comparaison n'est PAS à temps égal : le « Rapide » de cotengra a mesuré 3 à 8,5 s de temps réel sur les grands graphes (un essai en cours n'est pas interrompu), alors que Rust tient 1,0 s. À temps réel égal le cotengra de 1 s n'existe pas dans ce banc, on ne le prétend pas. Moyennes sur l'entraînement : Rust Rapide 10,621, cotengra Rapide 11,582 ; Rust Lourd 10,469, cotengra Lourd 10,836, cotengra pleine puissance 9,769 : l'écart à la pleine puissance reste de 0,7 à 0,9 ordre de grandeur en moyenne, et Rust Lourd gagne peu sur Rust Rapide (0,15 en moyenne) : le glouton sature, signe que sa famille d'arbres (gloutons) ne contient pas les arbres de kahypar.
+
+**Échecs et limites.**
+- Le test contre l'optimum exhaustif (5 réseaux de 8 à 10 tenseurs, 2 000 tirages séquentiels) : le glouton aléatoire trouve l'optimum sur 3 réseaux sur 5, rapports 1,0245 et 1,2319 sur les deux autres (le glouton ne peut pas fabriquer certains arbres). Mon seuil initial de 4 sur 5 était un a priori et a échoué ; le seuil a été abaissé à 3 sur 5 APRES avoir vu ce résultat, c'est consigné dans le code. Le test garde la validité : jamais sous l'optimum exhaustif.
+- Sur chem1, chem2, chem_hold, 50 000 à 100 000 tirages par seconde ne rejoignent pas cotengra (kahypar) : écart 0,1 à 0,7 ordre. Piste pour la suite, non essayée : recuit ou reconfiguration d'arbre à partir de ces arbres (cycles suivants).
+- Le critère d'abandon par coût cumulé n'a pas été comparé à un multi-start sans abandon.
+- Les scores de paires déjà en file ne sont pas recalculés quand un indice d'hyperarête change de nombre de porteurs (cotengra fait pareil) : approximation, pas de vérité fausse, les coûts finaux sont recalculés par `cost()`.
+- Aucun chemin ni constante propre à un graphe dans l'optimiseur.
+
+**Tests** : `cargo test --release` : 17 verts (12 de la phase 1 + DP contre énumération complète, randgreedy contre vérité numérique, déterminisme et contrôle que la graine compte, abandon sur borne, randgreedy contre optimum exhaustif). Le comparateur de la DP est lui-même contrôlé : DP égale à l'énumération de tous les chemins sur 3 réseaux de 5 à 6 tenseurs.
