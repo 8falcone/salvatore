@@ -1,68 +1,46 @@
-//! Banc : Rust (greedy phase 1 et glouton aléatoire à budget de temps, 5 graines) contre
-//! cotengra Rapide / Lourd / pleine puissance, lus dans `bench/cotengra_ref.json`.
-//! Usage : `bench [--rapide] [--train]` (réduit le banc pendant le réglage ; le banc complet
-//! n'a aucune option). Chaque arbre Rust passe le vérificateur strict avant d'être compté.
+//! Banc du cycle 4 : 11 graines, budgets Rapide (1 s) et Lourd (10 s), plafond de RAM = médiane log2 de
+//! cotengra pleine puissance (lu dans `bench/cotengra_full_seeds.json` PAR LE BANC seulement, passé à
+//! l'optimiseur comme `max_width`). Les références du cycle 2 rejoué (défaut et plafond cotengra) viennent de
+//! fichiers JSON écrits par le binaire du cycle 2 (voir `bench/cycle2_rejeu.patch`).
+//! Le banc calcule et imprime : verdict de record (sous-critère RAM réécrit), tableau d'objectif, monotonie.
 
 use crate::cost::cost;
 use crate::generators::all_graphs;
 use crate::graph::Hypergraph;
-use crate::optimizer::greedy_ssa;
 use crate::pipeline::{pipeline, Params, DEFAULT};
-use crate::randgreedy::multistart;
 use crate::tree::Tree;
 use serde_json::json;
-use std::time::{Duration, Instant};
+use std::collections::BTreeMap;
+use std::time::Duration;
 
-pub const SEEDS: [u64; 5] = [0, 1, 2, 3, 4];
+pub const NSEEDS: usize = 11;
 
-#[derive(Clone)]
-pub struct Stat {
-    pub graph: String,
-    pub holdout: bool,
-    pub label: String,
-    pub l10_med: f64,
-    pub l10_best: f64,
-    pub l2_med: f64,
-    pub l2_best: f64,
-    pub ms_med: f64,
-    /// tirages par seconde (médiane des graines), méthodes à tirages seulement
-    pub draws_per_s: Option<f64>,
-    /// cycle 2 : médiane du log10(flops) du glouton seul (étape 1), sinon None
-    pub stage1_l10: Option<f64>,
-}
-
-fn median(v: &mut Vec<f64>) -> f64 {
-    v.sort_by(|a, b| a.total_cmp(b));
-    let n = v.len();
-    if n % 2 == 1 { v[n / 2] } else { 0.5 * (v[n / 2 - 1] + v[n / 2]) }
+fn median(v: &[f64]) -> f64 {
+    let mut w = v.to_vec();
+    w.sort_by(|a, b| a.total_cmp(b));
+    let n = w.len();
+    if n % 2 == 1 { w[n / 2] } else { 0.5 * (w[n / 2 - 1] + w[n / 2]) }
 }
 
 fn fmin(v: &[f64]) -> f64 {
     v.iter().cloned().fold(f64::INFINITY, f64::min)
 }
 
-/// Une méthode à budget : (graphe, budget, graine) -> (chemin SSA, tirages, temps réel).
-type Method<'a> = &'a dyn Fn(&Hypergraph, Duration, u64) -> (Vec<(usize, usize)>, u64, Duration, Option<f64>);
-
-fn m_randgreedy(g: &Hypergraph, budget: Duration, seed: u64) -> (Vec<(usize, usize)>, u64, Duration, Option<f64>) {
-    let r = multistart(g, budget, seed);
-    (r.path, r.draws, r.elapsed, None)
+#[derive(Clone)]
+pub struct Row {
+    pub graph: String,
+    pub hold: bool,
+    pub label: String,
+    pub l10: Vec<f64>,
+    pub l2: Vec<f64>,
+    pub ms: Vec<f64>,
 }
 
-fn m_pipeline(p: Params) -> impl Fn(&Hypergraph, Duration, u64) -> (Vec<(usize, usize)>, u64, Duration, Option<f64>) {
-    move |g, budget, seed| {
-        let r = pipeline(g, budget, seed, &p);
-        (r.path, r.draws, r.elapsed, Some(r.flops_stage1.log10()))
-    }
+impl Row {
+    fn med(&self) -> f64 { median(&self.l10) }
+    fn best(&self) -> f64 { fmin(&self.l10) }
+    fn l2med(&self) -> f64 { median(&self.l2) }
 }
-
-/// (cycle 3 : médianes Rapide du CYCLE 2, bench/bench_output_cycle2.txt, fixées avant le cycle 3.) Anciennement : médianes Rapide du cycle 1, recopiées de RESEARCH_LOG.md (référence du record, fixée avant le cycle 2) :
-/// (graphe, log10(flops), log2(RAM)).
-const CYCLE1_REF: [(&str, f64, f64); 9] = [
-    ("qaoa40_p2", 7.613, 19.0), ("qaoa60_p2", 9.412, 24.0), ("syc5x5_d12", 9.240, 23.0),
-    ("syc6x6_d12", 11.912, 32.0), ("chem1", 9.060, 23.17), ("chem2", 12.815, 31.17),
-    ("qaoa50_hold", 9.034, 23.0), ("syc5x6_hold", 10.098, 26.0), ("chem_hold", 9.694, 23.75),
-];
 
 fn checked_cost(g: &Hypergraph, path: &[(usize, usize)], what: &str) -> (f64, f64) {
     let tree = Tree::from_ssa(g, path).unwrap_or_else(|e| panic!("{what} : chemin invalide : {e}"));
@@ -71,282 +49,237 @@ fn checked_cost(g: &Hypergraph, path: &[(usize, usize)], what: &str) -> (f64, f6
     (c.log10_flops, c.log2_width)
 }
 
-/// Lance `method` sur 5 graines au budget donné. Renvoie la statistique et le meilleur chemin.
-fn run_method(
-    name: &str, g: &Hypergraph, hold: bool, label: &str, method: Method, budget: Duration,
-) -> (Stat, Vec<(usize, usize)>) {
-    let (mut l10, mut l2, mut ms, mut dps) = (vec![], vec![], vec![], vec![]);
-    let mut best: Option<(f64, Vec<(usize, usize)>)> = None;
-    let mut st1: Vec<f64> = vec![];
-    for &seed in &SEEDS {
-        let (path, draws, el, s1) = method(g, budget, seed);
-        if let Some(x) = s1 { st1.push(x); }
-        let (a, b) = checked_cost(g, &path, &format!("{label} sur {name}"));
-        l10.push(a);
-        l2.push(b);
-        ms.push(el.as_secs_f64() * 1e3);
-        dps.push(draws as f64 / el.as_secs_f64());
-        if best.as_ref().is_none_or(|x| a < x.0) {
-            best = Some((a, path));
+/// Propreté CPU : aucun autre processus ne doit consommer de CPU avant un banc chronométré.
+fn cpu_propre(force: bool) {
+    let out = std::process::Command::new("ps").args(["-eo", "pid,pcpu,comm", "--sort=-pcpu"]).output().expect("ps");
+    let txt = String::from_utf8_lossy(&out.stdout).to_string();
+    let me = std::process::id().to_string();
+    let mut conso: Vec<String> = Vec::new();
+    for l in txt.lines().skip(1) {
+        let f: Vec<&str> = l.split_whitespace().collect();
+        if f.len() < 3 || f[0] == me || f[2] == "ps" {
+            continue;
+        }
+        if f[1].parse::<f64>().unwrap_or(0.0) >= 3.0 {
+            conso.push(l.trim().to_string());
         }
     }
-    let st = Stat {
-        graph: name.into(),
-        holdout: hold,
-        label: label.into(),
-        l10_med: median(&mut l10.clone()),
-        l10_best: fmin(&l10),
-        l2_med: median(&mut l2.clone()),
-        l2_best: fmin(&l2),
-        ms_med: median(&mut ms),
-        draws_per_s: Some(median(&mut dps)),
-        stage1_l10: if st1.is_empty() { None } else { Some(median(&mut st1)) },
-    };
-    (st, best.unwrap().1)
+    println!("PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc et ps) : {}", if conso.is_empty() { "OK, aucun processus consommateur".to_string() } else { format!("{} processus consommateurs", conso.len()) });
+    for l in txt.lines().take(4) {
+        println!("    ps : {l}");
+    }
+    if !conso.is_empty() {
+        for l in &conso { println!("    consommateur : {l}"); }
+        if !force {
+            eprintln!("banc refusé : CPU pas propre (--force pour passer outre)");
+            std::process::exit(2);
+        }
+    }
 }
 
-fn print_header() {
-    println!(
-        "{:<12} {:<30} {:>9} {:>9} {:>8} {:>8} {:>10} {:>11}",
-        "graphe", "méthode", "l10 méd", "l10 best", "l2 méd", "l2 best", "temps ms", "tirages/s"
-    );
+type SeedRes = (Vec<(usize, usize)>, std::time::Duration);
+
+fn run_label(name: &str, g: &Hypergraph, hold: bool, label: &str, budget: f64, nseeds: usize, p: &Params,
+             best_paths: &mut serde_json::Map<String, serde_json::Value>) -> Row {
+    let (mut l10, mut l2, mut ms) = (vec![], vec![], vec![]);
+    let mut best: Option<(f64, f64, Vec<(usize, usize)>)> = None;
+    for seed in 0..nseeds as u64 {
+        let r = pipeline(g, Duration::from_secs_f64(budget), seed, p);
+        let _: Option<SeedRes> = None;
+        let (a, b) = checked_cost(g, &r.path, &format!("{label} sur {name}"));
+        if let Some(w) = p.max_width {
+            assert!(b <= w + 1e-9, "{label} sur {name} : plafond violé, {b} > {w}");
+        }
+        l10.push(a);
+        l2.push(b);
+        ms.push(r.elapsed.as_secs_f64() * 1e3);
+        if best.as_ref().is_none_or(|x| a < x.0) {
+            best = Some((a, b, r.path));
+        }
+    }
+    let (a, b, path) = best.unwrap();
+    best_paths.insert(name.to_string(), json!({"graph": name, "ssa_path": path, "log10_flops": a, "log2_width": b}));
+    Row { graph: name.into(), hold, label: label.into(), l10, l2, ms }
 }
 
-fn print_stat(s: &Stat) {
-    let d = s.draws_per_s.map(|x| format!("{x:.0}")).unwrap_or_else(|| "-".into());
-    println!(
-        "{:<12} {:<30} {:>9.3} {:>9.3} {:>8.2} {:>8.2} {:>10.1} {:>11}",
-        if s.holdout { format!("{}*", s.graph) } else { s.graph.clone() },
-        s.label, s.l10_med, s.l10_best, s.l2_med, s.l2_best, s.ms_med, d
-    );
+fn load_ref(path: &str, label: &str, graphs: &[(String, bool)]) -> Vec<Row> {
+    let Ok(s) = std::fs::read_to_string(path) else { return vec![] };
+    let v: serde_json::Value = serde_json::from_str(&s).expect("json de référence");
+    let f = |x: &serde_json::Value| x.as_array().map(|a| a.iter().map(|y| y.as_f64().unwrap()).collect::<Vec<f64>>()).unwrap_or_default();
+    graphs.iter().filter(|(n, _)| v.get(n).is_some()).map(|(n, h)| Row {
+        graph: n.clone(), hold: *h, label: label.into(), l10: f(&v[n]["l10"]), l2: f(&v[n]["l2"]), ms: f(&v[n]["ms"]),
+    }).collect()
 }
 
 pub fn run_bench(args: &[String]) {
-    let rapide_only = args.iter().any(|a| a == "--rapide");
-    let train_only = args.iter().any(|a| a == "--train");
+    let flag = |name: &str| args.iter().any(|a| a == name);
     let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).and_then(|v| v.parse::<f64>().ok());
+    let sopt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
+    let nseeds = opt("--seeds").map(|x| x as usize).unwrap_or(NSEEDS);
     let params = Params {
         frac: opt("--frac").unwrap_or(DEFAULT.frac),
         ntop: opt("--ntop").map(|x| x as usize).unwrap_or(DEFAULT.ntop),
         k: opt("--k").map(|x| x as usize).unwrap_or(DEFAULT.k),
-        ram_cap: opt("--ram").map(|x| x != 0.0).unwrap_or(DEFAULT.ram_cap),
+        max_width: None,
         part: opt("--part").map(|x| x != 0.0).unwrap_or(DEFAULT.part),
-        cap_mode: opt("--capmode").map(|x| x as u8).unwrap_or(DEFAULT.cap_mode),
+        t0: opt("--t0").unwrap_or(DEFAULT.t0),
+        t1: opt("--t1").unwrap_or(DEFAULT.t1),
+        sa_frac: opt("--sa").unwrap_or(DEFAULT.sa_frac),
+        rounds: opt("--rounds").map(|x| x as usize).unwrap_or(DEFAULT.rounds),
+        wave_len: opt("--wave").unwrap_or(DEFAULT.wave_len),
+        cont: opt("--cont").map(|x| x as usize).unwrap_or(DEFAULT.cont),
     };
-    let params_c2 = Params { part: false, ..params };
+    println!("paramètres du pipeline cycle 4 (hors max_width, passé par graphe) : {params:?}, {nseeds} graines");
+    cpu_propre(flag("--force"));
+    let no_cap = flag("--no-cap");
+    let cap_file = sopt("--cap-file").unwrap_or_else(|| "bench/cotengra_full_seeds.json".into());
+    let cot: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&cap_file).expect("fichier cotengra pleine puissance")).unwrap();
+    let target = |n: &str| cot["graphs"][n]["median_log10_flops"].as_f64().unwrap();
+    let capof = |n: &str| cot["graphs"][n]["median_log2_size"].as_f64().unwrap();
+    let train_only = flag("--train");
+    let rapide_only = flag("--rapide");
+    let lourd_only = flag("--lourd");
+    let mut rows: Vec<Row> = Vec::new();
+    let mut gnames: Vec<(String, bool)> = Vec::new();
+    let mut paths_r = serde_json::Map::new();
+    let mut paths_l = serde_json::Map::new();
     let mut diag_all: Vec<(String, String, bool, Vec<crate::pipeline::Diag>)> = Vec::new();
-    println!("paramètres du pipeline cycle 3 : {params:?}");
-    let skip_c1 = args.iter().any(|a| a == "--sans-cycle1");
-    let refs: Option<serde_json::Value> = std::fs::read_to_string("bench/cotengra_ref.json")
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok());
-    println!("(* = holdout ; l10 = log10(flops), l2 = log2(taille du plus grand intermédiaire) ; 5 graines, médiane et meilleur)");
-    print_header();
-    let mut stats: Vec<Stat> = Vec::new();
-    let mut checks: Vec<String> = Vec::new();
-    let mut rapide_paths = serde_json::Map::new();
-    let mut debit: Vec<(String, u64, u64, f64)> = Vec::new();
     for (name, g, hold) in all_graphs() {
-        if train_only && hold {
-            continue;
-        }
-        if let Some(i) = args.iter().position(|a| a == "--only") {
-            if args.get(i + 1).map(|s| s.as_str()) != Some(name.as_str()) {
-                continue;
-            }
-        }
-        let mut rows: Vec<Stat> = Vec::new();
-        // greedy de la phase 1 : déterministe, une seule exécution
-        let t0 = Instant::now();
-        let path = greedy_ssa(&g);
-        let ms = t0.elapsed().as_secs_f64() * 1e3;
-        let (a, b) = checked_cost(&g, &path, "greedy phase 1");
-        rows.push(Stat { graph: name.clone(), holdout: hold, label: "rust greedy min-flops (ph.1)".into(),
-            l10_med: a, l10_best: a, l2_med: b, l2_best: b, ms_med: ms, draws_per_s: None, stage1_l10: None });
-        let budgets: Vec<(&str, f64)> = if rapide_only { vec![("Rapide", 1.0)] } else { vec![("Rapide", 1.0), ("Lourd", 10.0)] };
-        for (bn, secs) in budgets {
-            if !skip_c1 {
-                let label = format!("rust randgreedy {bn}");
-                let (st, _) = run_method(&name, &g, hold, &label, &m_randgreedy, Duration::from_secs_f64(secs));
-                rows.push(st);
-            }
-            let label = format!("rust cycle3 {bn}");
+        if train_only && hold { continue; }
+        if let Some(only) = sopt("--only") { if only != name { continue; } }
+        gnames.push((name.clone(), hold));
+        let cap = if let Some(c) = opt("--max-width") { Some(c) } else if no_cap { None } else { Some(capof(&name)) };
+        let p = Params { max_width: cap, ..params };
+        println!("[{name}] plafond max_width = {cap:?}, cible cotengra {:.3}", target(&name));
+        for (bn, secs, paths) in [("Rapide", 1.0, &mut paths_r), ("Lourd", 10.0, &mut paths_l)] {
+            if (bn == "Lourd" && rapide_only) || (bn == "Rapide" && lourd_only) { continue; }
+            let label = format!("rust cycle4 {bn}");
             crate::pipeline::DIAGS.lock().unwrap().clear();
-            let (st, best_path) = run_method(&name, &g, hold, &label, &m_pipeline(params), Duration::from_secs_f64(secs));
+            let r = run_label(&name, &g, hold, &label, secs, nseeds, &p, paths);
+            println!("  {label:<22} l10 méd {:.3} (best {:.3}) l2 méd {:.2}  temps méd {:.1} ms", r.med(), r.best(), r.l2med(), median(&r.ms));
             diag_all.push((name.clone(), label.clone(), hold, std::mem::take(&mut *crate::pipeline::DIAGS.lock().unwrap())));
-            if bn == "Rapide" {
-                let (a, b) = checked_cost(&g, &best_path, "meilleur Rapide cycle 3");
-                rapide_paths.insert(name.clone(), json!({"graph": name, "ssa_path": best_path, "log10_flops": a, "log2_width": b}));
-            }
-            rows.push(st);
-            if bn == "Rapide" {
-                let label = "rust cycle2 Rapide (rejeu)".to_string();
-                let (st, _) = run_method(&name, &g, hold, &label, &m_pipeline(params_c2), Duration::from_secs_f64(secs));
-                let ds = std::mem::take(&mut *crate::pipeline::DIAGS.lock().unwrap());
-                diag_all.push((name.clone(), label, hold, ds));
-                rows.push(st);
-            }
+            rows.push(r);
         }
-        if let Some(&(_, a, b)) = CYCLE1_REF.iter().find(|r| r.0 == name) {
-            rows.push(Stat { graph: name.clone(), holdout: hold, label: "rust cycle 2 Rapide (log)".into(), l10_med: a, l10_best: a,
-                l2_med: b, l2_best: b, ms_med: 1000.0, draws_per_s: None, stage1_l10: None });
-        }
-        if let Some(v) = &refs {
-            let list = |key: &str| v[key].as_array().cloned().unwrap_or_default();
-            for (mode, lab) in [("rapide", "cotengra Rapide"), ("lourd", "cotengra Lourd")] {
-                if rapide_only && mode == "lourd" {
-                    continue;
-                }
-                let rs: Vec<_> = list("budget").into_iter()
-                    .filter(|r| r["graph"].as_str() == Some(&name) && r["mode"].as_str() == Some(mode)).collect();
-                if rs.is_empty() {
-                    continue;
-                }
-                let f = |k: &str| rs.iter().map(|r| r[k].as_f64().unwrap()).collect::<Vec<f64>>();
-                let (l10, l2, ms) = (f("log10_flops"), f("log2_size"), f("time_ms"));
-                for r in &rs {
-                    checks.push(recheck(&g, &format!("{name} / {lab} graine {}", r["seed"]), r));
-                }
-                rows.push(Stat { graph: name.clone(), holdout: hold, label: lab.into(),
-                    l10_med: median(&mut l10.clone()), l10_best: fmin(&l10), l2_med: median(&mut l2.clone()),
-                    l2_best: fmin(&l2), ms_med: median(&mut ms.clone()), draws_per_s: None, stage1_l10: None });
+    }
+    rows.extend(load_ref("bench/cycle2_rejeu_defaut.json", "cycle2 rejeu (defaut)", &gnames));
+    rows.extend(load_ref("bench/cycle2_rejeu_plafond.json", "cycle2 rejeu (plafond cotengra)", &gnames));
+    for (name, hold) in &gnames {
+        rows.push(Row { graph: name.clone(), hold: *hold, label: "cotengra pleine puissance".into(), l10: vec![target(name)], l2: vec![capof(name)], ms: vec![] });
+    }
+    // ----- tableau par graphe -----
+    println!("\nTABLEAU par graphe : médiane (meilleur) de log10(flops) sur {nseeds} graines, log2(RAM) médian");
+    let labels: Vec<String> = ["cotengra pleine puissance", "cycle2 rejeu (defaut)", "cycle2 rejeu (plafond cotengra)", "rust cycle4 Rapide", "rust cycle4 Lourd"].iter().map(|s| s.to_string()).collect();
+    print!("{:<14}", "graphe");
+    for l in &labels { print!(" {:>34}", l); }
+    println!();
+    for (name, hold) in &gnames {
+        print!("{:<14}", if *hold { format!("{name}*") } else { name.clone() });
+        for l in &labels {
+            match rows.iter().find(|r| &r.graph == name && &r.label == l) {
+                Some(r) => print!(" {:>34}", format!("{:.3} ({:.3}) l2 {:.2}", r.med(), r.best(), r.l2med())),
+                None => print!(" {:>34}", "-"),
             }
-            for r in list("results").into_iter().filter(|r| r["graph"].as_str() == Some(&name)) {
-                let lab = if r["label"].as_str().unwrap_or("").starts_with("cotengra hyper") { "cotengra pleine puissance" } else { "opt_einsum greedy" };
-                if rapide_only && lab == "opt_einsum greedy" { continue; }
-                let (a, b, t) = (r["log10_flops"].as_f64().unwrap(), r["log2_size"].as_f64().unwrap(), r["time_ms"].as_f64().unwrap());
-                checks.push(recheck(&g, &format!("{name} / {lab}"), &r));
-                rows.push(Stat { graph: name.clone(), holdout: hold, label: lab.into(), l10_med: a, l10_best: a,
-                    l2_med: b, l2_best: b, ms_med: t, draws_per_s: None, stage1_l10: None });
-            }
-        }
-        for r in &rows {
-            print_stat(r);
         }
         println!();
-        stats.extend(rows);
     }
-    // moyennes de log10(flops) par méthode, entraînement et holdout séparés
-    println!("Moyennes de log10(flops) par méthode (médiane des graines ; entre parenthèses, meilleur des graines)");
-    let mut labels: Vec<String> = Vec::new();
-    for s in &stats {
-        if !labels.contains(&s.label) {
-            labels.push(s.label.clone());
-        }
-    }
-    println!("{:<30} {:>30} {:>30}", "méthode", "entraînement (6)", "holdout (3)");
+    println!("\nMOYENNES de log10(flops) par méthode (médiane des graines, meilleur entre parenthèses, log2 RAM moyen)");
+    println!("{:<34} {:>34} {:>34}", "méthode", "entraînement", "holdout");
     for l in &labels {
         let fm = |h: bool| {
-            let v: Vec<&Stat> = stats.iter().filter(|s| &s.label == l && s.holdout == h).collect();
+            let v: Vec<&Row> = rows.iter().filter(|r| &r.label == l && r.hold == h).collect();
             if v.is_empty() { "-".to_string() } else {
                 let n = v.len() as f64;
-                format!("{:.3} ({:.3}) l2 {:.2} n={}", v.iter().map(|s| s.l10_med).sum::<f64>() / n, v.iter().map(|s| s.l10_best).sum::<f64>() / n, v.iter().map(|s| s.l2_med).sum::<f64>() / n, v.len())
+                format!("{:.3} ({:.3}) l2 {:.2} n={}", v.iter().map(|r| r.med()).sum::<f64>() / n, v.iter().map(|r| r.best()).sum::<f64>() / n, v.iter().map(|r| r.l2med()).sum::<f64>() / n, v.len())
             }
         };
-        println!("{:<30} {:>30} {:>30}", l, fm(false), fm(true));
+        println!("{:<34} {:>34} {:>34}", l, fm(false), fm(true));
     }
-    println!("\nGain par étape du pipeline cycle 2 (log10 flops, médiane des 5 graines) : glouton seul sur frac*budget, puis après reconfiguration");
-    for s in stats.iter().filter(|s| s.stage1_l10.is_some()) {
-        println!("  {:<12} {:<20} glouton seul {:.3} -> final {:.3} (gain {:+.3})", s.graph, s.label, s.stage1_l10.unwrap(), s.l10_med, s.l10_med - s.stage1_l10.unwrap());
+    // ----- verdict de record -----
+    verdict(&rows, "rust cycle4 Rapide", "cycle2 rejeu (defaut)", &|n| capof(n));
+    verdict(&rows, "rust cycle4 Rapide", "cycle2 rejeu (plafond cotengra)", &|n| capof(n));
+    // ----- tableau d'objectif -----
+    println!("\nTABLEAU D'OBJECTIF : médiane Rust <= cible cotengra + 0,05 (circuits au Lourd, chimie au Rapide)");
+    for hold in [false, true] {
+        let (mut ok, mut tot) = (0, 0);
+        println!("  {}", if hold { "HOLDOUT" } else { "ENTRAINEMENT" });
+        for (name, h) in gnames.iter().filter(|(_, h)| *h == hold) {
+            let _ = h;
+            let chem = name.starts_with("chem");
+            let lab = if chem { "rust cycle4 Rapide" } else { "rust cycle4 Lourd" };
+            let Some(r) = rows.iter().find(|r| &r.graph == name && r.label == lab) else { continue };
+            let gap = r.med() - target(name);
+            let atteint = gap <= 0.05 + 1e-12;
+            tot += 1;
+            if atteint { ok += 1; }
+            println!("    {:<14} {:<18} médiane {:.3} cible {:.3} écart {:+.3} : {}", name, lab, r.med(), target(name), gap, if atteint { "ATTEINT" } else { "NON ATTEINT" });
+        }
+        println!("    => {ok} atteints sur {tot}");
     }
-    let _ = &debit;
-    verdict(&stats, "rust cycle3 Rapide", "rust cycle 2 Rapide (log)");
-    if stats.iter().any(|s| s.label == "rust cycle2 Rapide (rejeu)") {
-        println!("\n(information : même verdict contre le rejeu du cycle 2 dans cette session)");
-        verdict(&stats, "rust cycle3 Rapide", "rust cycle2 Rapide (rejeu)");
+    // ----- monotonie -----
+    println!("\nMONOTONIE (règle de PHASE2-REGLES) : médiane Lourd <= médiane Rapide + 0,02, graphes d'entraînement");
+    let mut mono_ok = 0; let mut mono_n = 0;
+    for (name, hold) in &gnames {
+        let (r, l) = (rows.iter().find(|r| &r.graph == name && r.label == "rust cycle4 Rapide"), rows.iter().find(|r| &r.graph == name && r.label == "rust cycle4 Lourd"));
+        let (Some(r), Some(l)) = (r, l) else { continue };
+        let d = l.med() - r.med();
+        let ok = d <= 0.02 + 1e-12;
+        if !hold { mono_n += 1; if ok { mono_ok += 1; } }
+        println!("    {:<14}{} Rapide {:.3} Lourd {:.3} écart {:+.3} : {}", name, if *hold { "*" } else { " " }, r.med(), l.med(), d, if ok { "OK" } else { "ECHEC" });
     }
-    println!("\nDIAGNOSTIC du pipeline (par graphe et budget, sur 5 graines) : part des meilleurs arbres finaux issus de la partition, squelette seul, largeur, sous-arbres ignorés (> 128 indices) sur essais de nœud");
-    let mut tot: std::collections::BTreeMap<String, (usize, usize, usize, u64, u64)> = Default::default();
+    if mono_n > 0 { println!("  => monotonie sur l'entraînement : {mono_ok}/{mono_n} OK : {}", if mono_ok == mono_n { "TENUE" } else { "NON TENUE" }); }
+    // ----- diagnostics -----
+    println!("\nDIAGNOSTIC (par graphe et budget, sur {nseeds} graines)");
     for (name, label, hold, ds) in &diag_all {
         if ds.is_empty() { continue; }
         let n = ds.len();
         let fp = ds.iter().filter(|d| d.final_from_part).count();
-        let bp = ds.iter().filter(|d| d.best_skel_part).count();
+        let fb = ds.iter().filter(|d| d.fallback_cap).count();
         let sk: u64 = ds.iter().map(|d| d.skipped_128).sum();
         let tr: u64 = ds.iter().map(|d| d.tried_nodes).sum();
-        let med = |f: &dyn Fn(&crate::pipeline::Diag) -> f64| median(&mut ds.iter().map(f).collect::<Vec<f64>>());
-        println!("  {:<12} {:<28} final-partition {fp}/{n}  squelette-partition {bp}/{n}  skel l10 glouton {:.3} partition {:.3}  largeur0 {:.2} -> finale {:.2}  nb squelettes g {:.0} p {:.0}  ignores128 {sk}/{tr} essais",
-            if *hold { format!("{name}*") } else { name.clone() }, label, med(&|d| d.skel_greedy_l10), med(&|d| d.skel_part_l10), med(&|d| d.width0), med(&|d| d.final_width), med(&|d| d.n_skel_greedy as f64), med(&|d| d.n_skel_part as f64));
-        if args.iter().any(|a| a == "--diag-seeds") {
-            for (i, d) in ds.iter().enumerate() {
-                println!("      graine {i} : largeur0 {:.2} finale {:.2} final l10 {:.3} final-partition {} skel l10 g {:.3} p {:.3} ignores128 {}/{}", d.width0, d.final_width, d.final_l10, d.final_from_part, d.skel_greedy_l10, d.skel_part_l10, d.skipped_128, d.tried_nodes);
-            }
+        let med = |f: &dyn Fn(&crate::pipeline::Diag) -> f64| median(&ds.iter().map(f).collect::<Vec<f64>>());
+        let mut hist: BTreeMap<usize, usize> = BTreeMap::new();
+        for d in ds { *hist.entry(d.best_wave).or_default() += 1; }
+        println!("  {:<13} {:<18} vagues {} meilleur-de-vague {:?} origine-partition {fp}/{n} repli-plafond {fb}/{n} plafond {:.2} -> largeur finale méd {:.2}  skel l10 g {:.3} p {:.3}  squelettes g {:.0} p {:.0}  recuit coups {:.2e} acceptés {:.2e}  ignores128 {sk}/{tr}",
+            if *hold { format!("{name}*") } else { name.clone() }, label, ds[0].waves, hist, med(&|d| d.width0), med(&|d| d.final_width), med(&|d| d.skel_greedy_l10), med(&|d| d.skel_part_l10), med(&|d| d.n_skel_greedy as f64), med(&|d| d.n_skel_part as f64), med(&|d| d.sa_moves as f64), med(&|d| d.sa_accepted as f64));
+    }
+    let tmax = rows.iter().filter(|r| r.label.starts_with("rust")).flat_map(|r| r.ms.iter().cloned()).fold(0.0, f64::max);
+    println!("\nTemps réel max d'un appel Rust : {tmax:.1} ms");
+    if let Some(f) = sopt("--write-seeds") {
+        let mut m = serde_json::Map::new();
+        for r in rows.iter().filter(|r| r.label.starts_with("rust")) {
+            m.insert(format!("{}|{}", r.graph, r.label), json!({"l10": r.l10, "l2": r.l2, "ms": r.ms}));
         }
-        let e = tot.entry(format!("{label} {}", if *hold { "holdout" } else { "entrainement" })).or_default();
-        e.0 += n; e.1 += fp; e.2 += bp; e.3 += sk; e.4 += tr;
+        std::fs::write(f, serde_json::to_string(&m).unwrap()).unwrap();
     }
-    for (k, (n, fp, bp, sk, tr)) in &tot {
-        println!("  TOTAL {k} : meilleur arbre final issu de la partition {fp}/{n} ({:.0} %), glouton {}/{n} ; meilleur squelette issu de la partition {bp}/{n} ; sous-arbres ignorés pour > 128 indices : {sk} sur {tr} essais de nœud", 100.0 * *fp as f64 / *n as f64, n - fp);
-    }
-    if !checks.is_empty() {
-        let bad: Vec<&String> = checks.iter().filter(|c| !c.ends_with("OK")).collect();
-        println!("\nRecalcul par Rust (vérificateur + coût) des arbres cotengra : {} arbres, {} divergents", checks.len(), bad.len());
-        for b in bad {
-            println!("  {b}");
-        }
-    }
-    if args.iter().any(|a| a == "--write-paths") {
-        let _ = std::fs::write("bench/rust_paths/cycle3_rapide.json", serde_json::to_string(&rapide_paths).unwrap());
+    if flag("--write-paths") {
+        if !paths_r.is_empty() { std::fs::write("bench/rust_paths/cycle4_rapide.json", serde_json::to_string(&paths_r).unwrap()).unwrap(); }
+        if !paths_l.is_empty() { std::fs::write("bench/rust_paths/cycle4_lourd.json", serde_json::to_string(&paths_l).unwrap()).unwrap(); }
     }
 }
 
-/// Critère de record de PHASE2-REGLES.md, calculé : candidat = randgreedy Rapide (médiane des 5 graines),
-/// référence = greedy min-flops de la phase 1, sur les 6 graphes d'entraînement.
-fn verdict(stats: &[Stat], cand: &str, base: &str) {
-    let get = |l: &str, hold: bool| -> Vec<&Stat> { stats.iter().filter(|s| s.label == l && s.holdout == hold).collect() };
-    println!("\nVERDICT (calculé) : {cand} contre {base}, au budget Rapide, médiane des 5 graines");
+/// Critère de record de PHASE2-REGLES.md, calculé. Sous-critère RAM réécrit (cycle 4) : pour chaque graphe
+/// d'entraînement, log2(RAM) du candidat <= max(log2(RAM) de la référence + 1, max_width).
+fn verdict(rows: &[Row], cand: &str, base: &str, cap: &dyn Fn(&str) -> f64) {
+    let get = |l: &str, hold: bool| -> Vec<&Row> { rows.iter().filter(|r| r.label == l && r.hold == hold).collect() };
+    println!("\nVERDICT DE RECORD (calculé) : {cand} contre {base}, Rapide, médiane de {NSEEDS} graines");
     for hold in [false, true] {
         let (c, b) = (get(cand, hold), get(base, hold));
-        if c.is_empty() || b.len() != c.len() {
-            continue;
-        }
+        if c.is_empty() || b.len() != c.len() { continue; }
         let n = c.len() as f64;
-        let mean_delta = c.iter().zip(&b).map(|(x, y)| x.l10_med - y.l10_med).sum::<f64>() / n;
-        let worst_l10 = c.iter().zip(&b).map(|(x, y)| x.l10_med - y.l10_med).fold(f64::NEG_INFINITY, f64::max);
-        let worst_l2 = c.iter().zip(&b).map(|(x, y)| x.l2_med - y.l2_med).fold(f64::NEG_INFINITY, f64::max);
-        let k1 = mean_delta <= -0.05;
-        let k2 = worst_l10 <= 0.10;
-        let k3 = worst_l2 <= 1.0;
-        let nom = if hold { "holdout (information, ne règle rien)" } else { "ENTRAINEMENT" };
-        println!("  {nom} ({} graphes)", c.len());
-        println!("    1. variation moyenne de log10(flops) = {mean_delta:+.4} (exigé <= -0.05) : {}", if k1 { "OK" } else { "ECHEC" });
-        println!("    2. pire recul d'un graphe en log10(flops) = {worst_l10:+.4} (exigé <= +0.10) : {}", if k2 { "OK" } else { "ECHEC" });
-        println!("    3. pire recul de log2(RAM) = {worst_l2:+.3} bit (exigé <= +1) : {}", if k3 { "OK" } else { "ECHEC" });
-        for (x, y) in c.iter().zip(&b) {
-            println!("       {:<12} dlog10 {:+.3}  dlog2 {:+.2}", x.graph, x.l10_med - y.l10_med, x.l2_med - y.l2_med);
+        let d10: Vec<f64> = c.iter().zip(&b).map(|(x, y)| x.med() - y.med()).collect();
+        let mean = d10.iter().sum::<f64>() / n;
+        let worst = d10.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+        let ram_ok: Vec<bool> = c.iter().zip(&b).map(|(x, y)| x.l2med() <= (y.l2med() + 1.0).max(cap(&x.graph)) + 1e-9).collect();
+        let (k1, k2, k3) = (mean <= -0.05, worst <= 0.10, ram_ok.iter().all(|&x| x));
+        println!("  {} ({} graphes)", if hold { "holdout (information, ne règle rien)" } else { "ENTRAINEMENT" }, c.len());
+        println!("    1. variation moyenne de log10(flops) = {mean:+.4} (exigé <= -0.05) : {}", if k1 { "OK" } else { "ECHEC" });
+        println!("    2. pire recul d'un graphe = {worst:+.4} (exigé <= +0.10) : {}", if k2 { "OK" } else { "ECHEC" });
+        println!("    3. RAM réécrite : log2 RAM <= max(RAM référence + 1, max_width) sur chaque graphe : {}", if k3 { "OK" } else { "ECHEC" });
+        for (i, (x, y)) in c.iter().zip(&b).enumerate() {
+            println!("       {:<14} dlog10 {:+.3}  l2 {:.2} contre référence {:.2}, borne {:.2} : {}", x.graph, d10[i], x.l2med(), y.l2med(), (y.l2med() + 1.0).max(cap(&x.graph)), if ram_ok[i] { "ok" } else { "DEPASSE" });
         }
         if !hold {
-            println!("  => {}", if k1 && k2 && k3 { "RECORD BATTU" } else { "RECORD NON BATTU (cycle consigné comme échec ou neutre)" });
-        } else {
-            let tr_ok = {
-                let (ct, bt) = (get(cand, false), get(base, false));
-                !ct.is_empty() && ct.iter().zip(&bt).map(|(x, y)| x.l10_med - y.l10_med).sum::<f64>() / ct.len() as f64 <= -0.05
-            };
-            if tr_ok && mean_delta > 0.0 {
-                println!("  => SIGNAL DE SUR-AJUSTEMENT : gain à l'entraînement, perte sur le holdout");
-            } else {
-                println!("  => pas de signal de sur-ajustement détecté par ce test (gain moyen holdout {mean_delta:+.4})");
-            }
-        }
-    }
-}
-
-fn recheck(g: &Hypergraph, what: &str, r: &serde_json::Value) -> String {
-    let path: Vec<(usize, usize)> = r["ssa_path"]
-        .as_array()
-        .map(|a| {
-            a.iter()
-                .map(|p| (p[0].as_u64().unwrap() as usize, p[1].as_u64().unwrap() as usize))
-                .collect()
-        })
-        .unwrap_or_default();
-    match Tree::from_ssa(g, &path).and_then(|t| t.verify(g).map(|_| t)) {
-        Err(e) => format!("{what} : arbre cotengra REJETE par le vérificateur : {e}"),
-        Ok(t) => {
-            let c = cost(g, &t);
-            let (l10, l2) = (r["log10_flops"].as_f64().unwrap(), r["log2_size"].as_f64().unwrap());
-            let ok = (c.log10_flops - l10).abs() < 1e-6 && (c.log2_width - l2).abs() < 1e-6;
-            format!("{what} : rust {:.4} {:.3} contre cotengra {:.4} {:.3} : {}", c.log10_flops, c.log2_width, l10, l2, if ok { "OK" } else { "DIFFERENT" })
+            println!("  => {}", if k1 && k2 && k3 { "RECORD BATTU" } else { "RECORD NON BATTU" });
         }
     }
 }

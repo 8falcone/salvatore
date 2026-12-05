@@ -582,3 +582,119 @@ fn partition_params_dans_les_plages() {
         assert!((0.02..=0.25).contains(&p.eps) && (6..=30).contains(&p.cutoff));
     }
 }
+
+// ---------- Cycle 4 : recuit sur l'arbre et pipeline hybride ----------
+// Seuils fixés AVANT la première exécution (RESEARCH_LOG.md, entrée Cycle 4), jamais modifiés.
+
+use crate::anneal::{anneal, SaParams, Stop};
+use crate::pipeline::{pipeline, Params, DEFAULT};
+
+fn recuit_depuis_aleatoire(g: &Hypergraph, seed: u64, moves: u64, cap: f64) -> (f64, f64, Tree) {
+    let mut t = Tree::from_ssa(g, &random_ssa(g.n_tensors(), seed)).unwrap();
+    let avant = cost(g, &t).flops;
+    anneal(g, &mut t, cap, &SaParams { t0: 0.5, t1: 0.01 }, Stop::Moves(moves), &mut SplitMix(seed ^ 77));
+    t.verify(g).unwrap();
+    (avant, cost(g, &t).flops, t)
+}
+
+// T1 : arbres du recuit et du pipeline : verify + contraction numérique à 1e-6, 100 %.
+#[test]
+fn recuit_et_pipeline_arbres_valides_et_verite_numerique() {
+    let mut m = 0;
+    for (i, (g, _, _)) in small_graphs().into_iter().enumerate() {
+        if g.n_tensors() > 12 || i == 4 {
+            continue;
+        }
+        m += 1;
+        let (_, _, t) = recuit_depuis_aleatoire(&g, 900 + i as u64, 20_000, f64::INFINITY);
+        let ts = random_tensors(&g, 600 + i as u64);
+        let r = contract_tree(&g, &t, &ts, false);
+        assert!(rel_diff(&g, &r, &einsum_naive(&g, &ts), &g.output) < 1e-6, "recuit vs einsum, réseau {i}");
+    }
+    assert_eq!(m, 4);
+    let mut n = 0;
+    for (k, (g, _, _)) in small_graphs().into_iter().enumerate() {
+        if g.n_tensors() > 12 || k == 4 || n == 3 {
+            continue;
+        }
+        n += 1;
+        let p = Params { wave_len: 0.15, ..DEFAULT };
+        let r = pipeline(&g, std::time::Duration::from_millis(300), 5, &p);
+        let t = Tree::from_ssa(&g, &r.path).unwrap();
+        t.verify(&g).unwrap();
+        let ts = random_tensors(&g, 700 + k as u64);
+        let res = contract_tree(&g, &t, &ts, false);
+        assert!(rel_diff(&g, &res, &einsum_naive(&g, &ts), &g.output) < 1e-6, "pipeline vs einsum, réseau {k}");
+    }
+    assert_eq!(n, 3);
+}
+
+// T2 : le recuit ne dépasse jamais max_width ; le pipeline avec max_width = 19 sur qaoa40 non plus.
+#[test]
+fn recuit_et_pipeline_respectent_max_width() {
+    let mut graphes = reseaux_8_a_10();
+    graphes.push(chem_like(25, 4, 3, 3, CHEM_DIMS, 7003));
+    graphes.push(qaoa(40, 2, 4001));
+    let mut violations = 0;
+    for (i, g) in graphes.iter().enumerate() {
+        let mut t = Tree::from_ssa(g, &greedy_ssa(g)).unwrap();
+        let cap = cost(g, &t).log2_width;
+        anneal(g, &mut t, cap, &SaParams { t0: 1.0, t1: 0.02 }, Stop::Moves(60_000), &mut SplitMix(10 + i as u64));
+        t.verify(g).unwrap();
+        if cost(g, &t).log2_width > cap + 1e-9 {
+            violations += 1;
+        }
+    }
+    assert_eq!(violations, 0, "violations du plafond par le recuit");
+    let g = qaoa(40, 2, 4001);
+    let p = Params { max_width: Some(19.0), wave_len: 0.15, ..DEFAULT };
+    let r = pipeline(&g, std::time::Duration::from_millis(300), 3, &p);
+    let t = Tree::from_ssa(&g, &r.path).unwrap();
+    t.verify(&g).unwrap();
+    let w = cost(&g, &t).log2_width;
+    assert!(w <= 19.0 + 1e-9, "pipeline : largeur {w} > 19");
+}
+
+// T3 et T4 : approche de l'optimum DP (rapport <= 1,10 sur 4 réseaux sur 5, jamais pire que le départ), et
+// contrôle positif : le départ aléatoire est strictement plus cher que l'optimum sur au moins 4 réseaux sur 5.
+#[test]
+fn recuit_approche_l_optimum_dp_et_controle_positif() {
+    let (mut proches, mut departs_mauvais) = (0, 0);
+    for (i, g) in reseaux_8_a_10().iter().enumerate() {
+        let (opt, _) = dp::optimal(g);
+        let (avant, apres, _) = recuit_depuis_aleatoire(g, 1000 + i as u64, 200_000, f64::INFINITY);
+        eprintln!("réseau {i} : départ/opt {:.3}, recuit/opt {:.3}", avant / opt, apres / opt);
+        assert!(apres <= avant * (1.0 + 1e-12), "réseau {i} : pire que le départ");
+        if apres <= 1.10 * opt {
+            proches += 1;
+        }
+        if avant > opt * (1.0 + 1e-9) {
+            departs_mauvais += 1;
+        }
+    }
+    assert!(departs_mauvais >= 4, "contrôle positif : départs aléatoires trop bons ({departs_mauvais}/5)");
+    assert!(proches >= 4, "recuit proche de l'optimum sur {proches}/5 réseaux seulement");
+}
+
+// T5 : le coût incrémental du recuit égale le coût recalculé par cost() (1e-9 relatif) après 2000 coups acceptés.
+#[test]
+fn recuit_cout_incremental_egal_cout_recalcule() {
+    let g = chem_like(10, 4, 2, 1, &[2, 3, 8], 24);
+    let mut t = Tree::from_ssa(&g, &random_ssa(10, 5)).unwrap();
+    // T très haut : quasi tout est accepté ; on arrête après au moins 2000 coups acceptés
+    let mut rng = SplitMix(9);
+    let mut accepted = 0u64;
+    let mut moves = 0u64;
+    let mut last_best = 0.0;
+    while accepted < 2000 {
+        let st = anneal(&g, &mut t, f64::INFINITY, &SaParams { t0: 1e6, t1: 1e6 }, Stop::Moves(512), &mut rng);
+        accepted += st.accepted;
+        moves += st.moves;
+        // l'arbre rendu est le meilleur vu : son coût recalculé égale best_flops
+        last_best = st.best_flops;
+        let c = cost(&g, &t).flops;
+        assert!((c - st.best_flops).abs() <= 1e-9 * c, "incrémental {} contre recalculé {c}", st.best_flops);
+        assert!(moves < 1_000_000);
+    }
+    assert!(last_best > 0.0);
+}
