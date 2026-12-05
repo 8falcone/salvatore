@@ -68,13 +68,23 @@ Output is JSON on stdout: `ssa_path`, `log10_flops`, `log2_width`, `elapsed_ms`.
 
 ## Python
 
-Not on PyPI yet. Build from source (needs Rust 1.85 or later, Python 3.9 or later):
-
 ```sh
-pip install git+https://github.com/8falcone/salvatore
+pip install salvatore
 ```
 
-or, from a clone, `pip install maturin && maturin develop --release` inside a virtual environment.
+Prebuilt wheels: Linux (x86_64, aarch64, musl), macOS (Intel, Apple Silicon), Windows (x64), Python 3.9 or later. Elsewhere pip builds from source, which needs Rust 1.85 or later. From a clone: `pip install maturin && maturin develop --release` inside a virtual environment.
+
+Drop-in optimizer for `opt_einsum`, `cotengra` and libraries built on them such as `quimb`:
+
+```python
+import opt_einsum as oe, salvatore
+
+oe.contract("ab,bc,cd->ad", *arrays, optimize=salvatore.Optimizer(time_budget=1.0))
+```
+
+An opt_einsum `memory_limit` (elements) becomes a width cap of `log2(memory_limit)`.
+
+Direct call:
 
 ```python
 import salvatore
@@ -138,7 +148,7 @@ Raw outputs of the published run are committed under `bench/` (`bench_output_cyc
 - Only flops are optimized, under a width cap taken from `cotengra`. No memory-write cost model.
 - No slicing, and in particular no dynamic slicing.
 - No numerical contraction of the large networks: only the combinatorial cost is checked there. Small test networks are contracted and compared to `einsum`.
-- Python bindings are not on PyPI yet: install from source. Index traces (an index repeated inside one tensor) are not supported.
+- Index traces (an index repeated inside one tensor) are not supported.
 - Not bit-for-bit reproducible: multi-start and waves depend on wall-clock time.
 - One 8-core machine. `cotengra`'s `max_time=1` mode actually runs 3 to 8.5 s on circuits, so the 1 s comparison is not at equal wall-clock time.
 - Margins are small: qaoa40_p2 is ahead by only 0.005, qaoa50_hold is 0.043 behind the reference median, and the chemistry graphs sit exactly at the `cotengra` optimum, so the benchmark no longer separates methods there.

@@ -241,3 +241,47 @@ def test_same_result_as_rust_binary():
     flops, width = salvatore.contraction_cost(inputs, output, size_dict, cli["ssa_path"])
     assert math.log10(flops) == pytest.approx(cli["log10_flops"], abs=1e-9)
     assert width == pytest.approx(cli["log2_width"], abs=1e-9)
+
+
+# --- drop-in optimizer -----------------------------------------------------------------------
+
+def _random_einsum(seed):
+    np = pytest.importorskip("numpy")
+    oe = pytest.importorskip("opt_einsum")
+    inputs, output, size_dict = random_network(random.Random(seed), n_tensors=9, n_indices=12)
+    letters = {lab: oe.get_symbol(k) for k, lab in enumerate(size_dict)}
+    eq = ",".join("".join(letters[i] for i in t) for t in inputs) + "->" + "".join(letters[i] for i in output)
+    rng = np.random.default_rng(seed)
+    arrays = [rng.standard_normal([size_dict[i] for i in t]) for t in inputs]
+    return eq, arrays, np.einsum(eq, *arrays)
+
+
+def test_optimizer_with_opt_einsum():
+    np = pytest.importorskip("numpy")
+    oe = pytest.importorskip("opt_einsum")
+    eq, arrays, expected = _random_einsum(3)
+    opt = salvatore.Optimizer(time_budget=0.1)
+    np.testing.assert_allclose(oe.contract(eq, *arrays, optimize=opt), expected, rtol=1e-9, atol=1e-9)
+    assert opt.last_result is not None
+    path, info = oe.contract_path(eq, *arrays, optimize=opt)
+    assert len(path) == len(arrays) - 1
+    # single operand
+    a = arrays[0]
+    single = eq.split(",")[0] + "->"
+    np.testing.assert_allclose(oe.contract(single, a, optimize=opt), np.einsum(single, a))
+
+
+def test_optimizer_memory_limit_becomes_width_cap():
+    oe = pytest.importorskip("opt_einsum")
+    eq, arrays, _ = _random_einsum(4)
+    opt = salvatore.Optimizer(time_budget=0.1)
+    oe.contract_path(eq, *arrays, optimize=opt, memory_limit=2**5)
+    assert opt.last_result.max_width == pytest.approx(5)
+
+
+def test_optimizer_with_cotengra():
+    np = pytest.importorskip("numpy")
+    ctg = pytest.importorskip("cotengra")
+    eq, arrays, expected = _random_einsum(5)
+    np.testing.assert_allclose(ctg.einsum(eq, *arrays, optimize=salvatore.Optimizer(time_budget=0.1)),
+                               expected, rtol=1e-9, atol=1e-9)

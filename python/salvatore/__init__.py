@@ -15,6 +15,7 @@ any hashable objects. An index may appear in more than two tensors (hyperedge).
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Hashable, Mapping, Optional, Sequence, Tuple, Union
 
@@ -22,6 +23,7 @@ from ._core import __version__, _optimize, _path_cost
 
 __all__ = [
     "ContractionResult",
+    "Optimizer",
     "optimize",
     "contraction_cost",
     "ssa_to_linear",
@@ -167,3 +169,42 @@ def contraction_cost(
     enc_inputs, enc_output, dims = _encode(list(inputs), output, size_dict)
     flops, _, w = _path_cost(enc_inputs, enc_output, dims, [tuple(p) for p in ssa_path])
     return flops, w
+
+
+try:  # opt_einsum only accepts subclasses of its PathOptimizer
+    from opt_einsum.paths import PathOptimizer as _PathOptimizerBase
+except ImportError:  # pragma: no cover
+    _PathOptimizerBase = object
+
+
+class Optimizer(_PathOptimizerBase):
+    """Drop-in path optimizer for opt_einsum, cotengra and quimb.
+
+    >>> import opt_einsum as oe                                    # doctest: +SKIP
+    >>> oe.contract(eq, *arrays, optimize=salvatore.Optimizer())    # doctest: +SKIP
+    >>> cotengra.einsum(eq, *arrays, optimize=salvatore.Optimizer())  # doctest: +SKIP
+
+    The result of the last search is kept in :attr:`last_result`. A ``memory_limit`` passed by
+    opt_einsum (in elements) becomes a width cap of ``log2(memory_limit)``.
+    """
+
+    def __init__(self, time_budget: float = 1.0, seed: int = 0, max_width: Optional[float] = None):
+        self.time_budget = time_budget
+        self.seed = seed
+        self.max_width = max_width
+        self.last_result: Optional[ContractionResult] = None
+
+    def __call__(self, inputs, output, size_dict, memory_limit=None, **kwargs):
+        inputs = [tuple(t) for t in inputs]
+        if len(inputs) == 1:
+            return [(0,)]
+        cap = self.max_width
+        if memory_limit is not None and memory_limit > 0:
+            cap = math.log2(memory_limit) if cap is None else min(cap, math.log2(memory_limit))
+        res = optimize(inputs, tuple(output), size_dict,
+                       time_budget=self.time_budget, seed=self.seed, max_width=cap)
+        self.last_result = res
+        return res.path
+
+    def __repr__(self):
+        return f"salvatore.Optimizer(time_budget={self.time_budget!r}, seed={self.seed!r}, max_width={self.max_width!r})"

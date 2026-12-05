@@ -1,0 +1,146 @@
+# Python wheels for salvatore, built for Linux, macOS and Windows.
+# Every push and pull request: Rust tests, Python tests, wheels.
+# A tag py-vX.Y.Z (X.Y.Z = version in python/Cargo.toml): publication to PyPI by trusted publishing,
+# no token stored in the repository. Adapted from `maturin generate-ci github` (maturin 1.16).
+name: python
+
+on:
+  push:
+    branches: [master]
+    tags: ["py-v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Rust tests
+        run: cargo test --release
+      - name: Python tests
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install . pytest numpy opt_einsum
+          python -m pytest -q
+
+  linux:
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      matrix:
+        platform:
+          - { runner: ubuntu-22.04, target: x86_64, manylinux: auto }
+          - { runner: ubuntu-22.04, target: aarch64, manylinux: auto }
+          - { runner: ubuntu-22.04, target: x86_64, manylinux: musllinux_1_2 }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.9"
+      - name: Build wheels
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.platform.target }}
+          args: --release --out dist
+          manylinux: ${{ matrix.platform.manylinux }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wheels-linux-${{ matrix.platform.target }}-${{ matrix.platform.manylinux }}
+          path: dist
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          architecture: x64
+      - name: Build wheels
+        uses: PyO3/maturin-action@v1
+        with:
+          target: x64
+          args: --release --out dist
+      - name: Smoke test
+        shell: bash
+        run: |
+          python -m pip install salvatore --no-index --find-links dist --force-reinstall
+          python -c "import salvatore; print(salvatore.optimize([('a','b'),('b','c')], ('a','c'), {'a':2,'b':3,'c':4}, time_budget=0.1))"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wheels-windows-x64
+          path: dist
+
+  macos:
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      matrix:
+        platform:
+          - { runner: macos-15-intel, target: x86_64 }
+          - { runner: macos-latest, target: aarch64 }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build wheels
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.platform.target }}
+          args: --release --out dist
+      - name: Smoke test
+        run: |
+          python -m pip install salvatore --no-index --find-links dist --force-reinstall
+          python -c "import salvatore; print(salvatore.optimize([('a','b'),('b','c')], ('a','c'), {'a':2,'b':3,'c':4}, time_budget=0.1))"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wheels-macos-${{ matrix.platform.target }}
+          path: dist
+
+  sdist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build sdist
+        uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wheels-sdist
+          path: dist
+
+  release:
+    name: Publish to PyPI
+    runs-on: ubuntu-latest
+    if: ${{ startsWith(github.ref, 'refs/tags/py-v') }}
+    needs: [test, linux, windows, macos, sdist]
+    environment: pypi
+    permissions:
+      id-token: write      # trusted publishing to PyPI
+      attestations: write  # provenance of the files
+    steps:
+      - uses: actions/checkout@v6
+      - name: Tag matches the package version
+        run: |
+          v=$(grep -m1 '^version' python/Cargo.toml | cut -d'"' -f2)
+          test "py-v$v" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != py-v$v"; exit 1; }
+      - uses: actions/download-artifact@v7
+        with:
+          path: artifacts
+      - uses: actions/attest@v4
+        with:
+          subject-path: "artifacts/wheels-*/*"
+      - uses: astral-sh/setup-uv@v7
+      - name: Publish
+        run: uv publish --trusted-publishing always 'artifacts/wheels-*/*'
