@@ -1,0 +1,19 @@
+chem1        graine 1 log10=9.060 log2=23.17 3 s
+chem1        graine 2 log10=9.060 log2=23.17 2 s
+chem2        graine 1 log10=12.103 log2=33.92 5 s
+chem2        graine 2 log10=12.103 log2=33.92 5 s
+chem_hold    graine 1 log10=9.694 log2=23.75 3 s
+chem_hold    graine 2 log10=9.694 log2=23.75 3 s
+qaoa40_p2    graine 1 log10=7.614 log2=19.00 76 s
+qaoa40_p2    graine 2 log10=7.889 log2=20.00 60 s
+qaoa50_hold  graine 1 log10=8.717 log2=23.00 93 s
+qaoa50_hold  graine 2 log10=8.964 log2=22.00 95 s
+qaoa60_p2    graine 1 log10=9.384 log2=25.00 112 s
+qaoa60_p2    graine 2 log10=9.419 log2=24.00 112 s
+syc5x5_d12   graine 1 log10=9.062 log2=23.00 91 s
+syc5x5_d12   graine 2 log10=9.064 log2=23.00 92 s
+syc5x6_hold  graine 1 log10=9.779 log2=25.00 121 s
+syc5x6_hold  graine 2 log10=10.040 log2=27.00 125 s
+syc6x6_d12   graine 1 log10=11.317 log2=30.00 179 s
+syc6x6_d12   graine 2 log10=11.587 log2=31.00 182 s
+FIN

@@ -54,7 +54,7 @@ pub struct Params {
 /// Défaut du cycle 4 : valeurs retenues sur l'entraînement, voir RESEARCH_LOG.md.
 pub const DEFAULT: Params = Params {
     frac: 0.3, ntop: 8, k: 8, max_width: None, part: true,
-    t0: 0.2, t1: 0.005, sa_frac: 0.3, rounds: 3, wave_len: 0.5, cont: 2,
+    t0: 0.2, t1: 0.005, sa_frac: 0.3, rounds: 3, wave_len: 0.25, cont: 2,
 };
 
 pub struct PipeResult {
@@ -105,7 +105,8 @@ pub fn refine(g: &Hypergraph, t: &mut Tree, cap_bits: f64, p: &Params, deadline:
     let max_size = if cap_bits.is_finite() { (cap_bits + 1e-9).exp2() } else { f64::INFINITY };
     let (mut mv, mut ac) = (0u64, 0u64);
     reconfigure(g, t, p.k, max_size, Some(deadline), rng, 0);
-    if p.sa_frac > 0.0 && p.rounds > 0 {
+    let feasible = cost(g, t).log2_width <= cap_bits + 1e-9;
+    if feasible && p.sa_frac > 0.0 && p.rounds > 0 {
         let now = Instant::now();
         if deadline > now {
             let per = (deadline - now).mul_f64(p.sa_frac) / p.rounds as u32;
@@ -156,7 +157,7 @@ pub fn pipeline(g: &Hypergraph, budget: Duration, seed: u64, p: &Params) -> Pipe
         let bound_bits = AtomicU64::new(f64::INFINITY.to_bits());
         let top_g: Mutex<Vec<Skel>> = Mutex::new(Vec::new());
         let top_p: Mutex<Vec<Skel>> = Mutex::new(Vec::new());
-        let narrowest: Mutex<Option<Skel>> = Mutex::new(None);
+        let narrowest: Mutex<Vec<Skel>> = Mutex::new(Vec::new());
         let next = AtomicU64::new(0);
         let (cnt_g, cnt_p) = (AtomicU64::new(0), AtomicU64::new(0));
         let off = (w as u64) << 32;
@@ -189,8 +190,10 @@ pub fn pipeline(g: &Hypergraph, budget: Duration, seed: u64, p: &Params) -> Pipe
                     };
                     {
                         let mut nw = narrowest.lock().unwrap();
-                        if nw.as_ref().is_none_or(|x| skel.width < x.width) {
-                            *nw = Some(Skel { path: skel.path.clone(), flops: skel.flops, width: skel.width, part: skel.part });
+                        if nw.len() < p.ntop || nw[nw.len() - 1].width > skel.width {
+                            nw.push(Skel { path: skel.path.clone(), flops: skel.flops, width: skel.width, part: skel.part });
+                            nw.sort_by(|a, b| a.width.total_cmp(&b.width).then(a.flops.total_cmp(&b.flops)));
+                            nw.truncate(p.ntop);
                         }
                     }
                     if skel.width > filter + 1e-9 {
@@ -221,12 +224,13 @@ pub fn pipeline(g: &Hypergraph, budget: Duration, seed: u64, p: &Params) -> Pipe
         skels.sort_by(|a, b| a.flops.total_cmp(&b.flops));
         if w == 0 {
             if skels.is_empty() {
-                // repli : aucun squelette ne tient sous le plafond, on prend le plus étroit et on relève le plafond
-                let nw = narrowest.into_inner().unwrap().expect("aucun squelette tiré");
-                cap_bits = nw.width;
+                // repli : aucun squelette ne tient sous le plafond, on part des plus étroits ; le plafond reste dur
+                // pour tout nouvel intermédiaire et la reconfiguration répare la largeur (voir reconf.rs)
+                skels = narrowest.into_inner().unwrap();
+                assert!(!skels.is_empty(), "aucun squelette tiré");
                 fallback_cap = true;
-                skels.push(nw);
             }
+            skels.sort_by(|a, b| a.flops.total_cmp(&b.flops));
             flops_stage1 = skels[0].flops;
             best_skel_part = skels[0].part;
             let l10_of = |part: bool| skels.iter().filter(|s| s.part == part).map(|s| s.flops).fold(f64::INFINITY, f64::min).log10();
@@ -266,12 +270,23 @@ pub fn pipeline(g: &Hypergraph, budget: Duration, seed: u64, p: &Params) -> Pipe
         for (flops, width, path, fp, mv, ac) in results.into_inner().unwrap() {
             sa_moves += mv;
             sa_acc += ac;
-            if width <= cap_bits + 1e-9 && best.as_ref().is_none_or(|b| flops < b.0) {
+            // ordre strict : un arbre qui respecte le plafond bat tout arbre qui ne le respecte pas ; à
+            // respect égal, flops strictement plus bas (hors plafond : largeur plus étroite d'abord)
+            let ok = width <= cap_bits + 1e-9;
+            let better = match &best {
+                None => true,
+                Some(b) => {
+                    let bok = b.1 <= cap_bits + 1e-9;
+                    if ok != bok { ok } else if ok { flops < b.0 } else { width < b.1 - 1e-9 || (width <= b.1 + 1e-9 && flops < b.0) }
+                }
+            };
+            if better {
                 best = Some((flops, width, path, fp, w));
             }
         }
     }
-    let (flops, fw, path, fpart, bw) = best.expect("aucun arbre respectant le plafond");
+    let (flops, fw, path, fpart, bw) = best.expect("aucun arbre");
+    fallback_cap = fw > cap_bits + 1e-9;
     DIAGS.lock().unwrap().push(Diag {
         final_from_part: fpart,
         best_skel_part,

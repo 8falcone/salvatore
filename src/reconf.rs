@@ -83,7 +83,10 @@ pub fn try_node(g: &Hypergraph, t: &mut Tree, v: usize, k: usize, max_size: f64,
     let old: f64 = internal.iter().map(|&x| node_cost(g, t, x)).sum();
     let leaves: Vec<Vec<usize>> = frontier.iter().map(|&x| t.nodes[x].inds.clone()).collect();
     let Some(plan) = optimal_sub_cap(&g.dims, &leaves, &t.nodes[v].inds, max_size) else { return false };
-    if !(plan.cost < old * (1.0 - 1e-12)) {
+    // Cycle 4 : si la fenêtre contient un intermédiaire au-dessus du plafond, tout plan qui le respecte est
+    // accepté même plus cher (réparation de largeur) ; sinon, remplacement seulement si le coût baisse.
+    let violated = max_size.is_finite() && internal.iter().any(|&x| 2f64.powf(log2_size(g, t, x)) > max_size * (1.0 + 1e-9));
+    if !plan.cost.is_finite() || !(violated || plan.cost < old * (1.0 - 1e-12)) {
         return false;
     }
     let mut pool: Vec<usize> = internal.into_iter().filter(|&x| x != v).collect();

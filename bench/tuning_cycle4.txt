@@ -1,0 +1,384 @@
+=== --sa 0.3
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 8.027 (best 7.633) l2 méd 19.00  temps méd 1000.6 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.457 (best 9.285) l2 méd 24.00  temps méd 1000.9 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.058 (best 9.053) l2 méd 23.00  temps méd 1000.8 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.774 (best 11.525) l2 méd 30.00  temps méd 1001.3 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.3 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.913 (9.777) l2 25.52 n=6                                  -
+=== --sa 0
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.766 (best 7.627) l2 méd 19.00  temps méd 1000.6 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.411 (best 9.285) l2 méd 24.00  temps méd 1000.7 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.057 (best 9.053) l2 méd 23.00  temps méd 1000.9 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.856 (best 11.746) l2 méd 30.00  temps méd 1001.3 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.770 (best 12.770) l2 méd 32.75  temps méd 1000.4 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.987 (9.924) l2 25.32 n=6                                  -
+=== --sa 0.6
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 8.032 (best 7.635) l2 méd 19.00  temps méd 1000.5 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.463 (best 9.285) l2 méd 24.00  temps méd 1001.2 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.057 (best 9.055) l2 méd 23.00  temps méd 1000.8 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.928 (best 11.485) l2 méd 30.00  temps méd 1001.2 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.4 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.940 (9.770) l2 25.52 n=6                                  -
+=== --t0 0.05
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.958 (best 7.613) l2 méd 19.00  temps méd 1000.5 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.450 (best 9.285) l2 méd 24.00  temps méd 1001.0 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.058 (best 9.053) l2 méd 23.00  temps méd 1000.8 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.925 (best 11.483) l2 méd 30.00  temps méd 1001.2 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.767 (best 12.196) l2 méd 32.75  temps méd 1000.4 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                        10.036 (9.782) l2 25.32 n=6                                  -
+=== --t0 0.8
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.957 (best 7.674) l2 méd 19.00  temps méd 1000.6 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.466 (best 9.285) l2 méd 24.00  temps méd 1001.1 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.057 (best 9.054) l2 méd 23.00  temps méd 1000.7 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.928 (best 11.442) l2 méd 30.00  temps méd 1001.3 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.4 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.929 (9.770) l2 25.52 n=6                                  -
+=== --wave 10
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 8.032 (best 7.616) l2 méd 19.00  temps méd 1000.5 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.421 (best 9.309) l2 méd 24.00  temps méd 1000.5 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.057 (best 9.053) l2 méd 23.00  temps méd 1000.5 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 12.651 (best 11.497) l2 méd 30.00  temps méd 1000.8 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.767 (best 12.103) l2 méd 32.75  temps méd 1000.3 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                        10.165 (9.773) l2 25.32 n=6                                  -
+=== --wave 0.25
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.653 (best 7.626) l2 méd 19.00  temps méd 1000.9 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.376 (best 9.281) l2 méd 24.00  temps méd 1001.0 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.057 (best 9.056) l2 méd 23.00  temps méd 1000.8 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.667 (best 11.453) l2 méd 30.00  temps méd 1001.3 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.4 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.819 (9.763) l2 25.52 n=6                                  -
+=== --cont 0
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.796 (best 7.613) l2 méd 19.00  temps méd 1001.3 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.449 (best 9.285) l2 méd 24.00  temps méd 1000.9 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.057 (best 9.054) l2 méd 23.00  temps méd 1002.7 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.796 (best 11.598) l2 méd 30.00  temps méd 1001.3 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.2 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.196 (best 12.103) l2 méd 33.34  temps méd 1000.3 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.892 (9.785) l2 25.42 n=6                                  -
+=== --rounds 1
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.766 (best 7.616) l2 méd 19.00  temps méd 1000.6 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.412 (best 9.285) l2 méd 24.00  temps méd 1000.7 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.058 (best 9.053) l2 méd 23.00  temps méd 1000.8 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.676 (best 11.655) l2 méd 30.00  temps méd 1001.7 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.5 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.196 (best 12.103) l2 méd 33.34  temps méd 1000.4 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.861 (9.795) l2 25.42 n=6                                  -
+
+##### SERIE 2 (wave réglé en premier)
+=== --wave 0.25
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.673 (best 7.615) l2 méd 19.00  temps méd 1000.5 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.285 (best 9.225) l2 méd 24.00  temps méd 1001.1 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.056 (best 9.054) l2 méd 23.00  temps méd 1001.0 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.760 (best 11.407) l2 méd 30.00  temps méd 1001.3 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.2 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.3 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.823 (9.744) l2 25.52 n=6                                  -
+=== --wave 0.125
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.916 (best 7.623) l2 méd 19.00  temps méd 1000.7 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.331 (best 9.318) l2 méd 24.00  temps méd 1000.9 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.057 (best 9.054) l2 méd 23.00  temps méd 1000.9 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.842 (best 11.695) l2 méd 30.00  temps méd 1001.2 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.4 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.885 (9.809) l2 25.52 n=6                                  -
+=== --wave 0.0625
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.813 (best 7.634) l2 méd 19.00  temps méd 1000.8 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.785 (best 9.411) l2 méd 24.00  temps méd 1001.0 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.058 (best 9.057) l2 méd 23.00  temps méd 1001.1 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 12.273 (best 11.952) l2 méd 30.00  temps méd 1001.4 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.2 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.3 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                        10.015 (9.869) l2 25.52 n=6                                  -
+=== --wave 0.125 --rounds 1
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : 1 processus consommateurs
+=== --wave 0.125 --t0 0.8
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : 1 processus consommateurs
+=== --wave 0.125 --sa 0.6
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : 1 processus consommateurs
+=== --wave 0.125 --cont 0
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.633 (best 7.631) l2 méd 19.00  temps méd 1000.7 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.323 (best 9.295) l2 méd 24.00  temps méd 1000.9 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.057 (best 9.057) l2 méd 23.00  temps méd 1001.1 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 12.008 (best 11.580) l2 méd 30.00  temps méd 1001.3 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.4 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.4 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.864 (9.788) l2 25.52 n=6                                  -
+=== --wave 0.125 --frac 0.15
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.948 (best 7.636) l2 méd 19.00  temps méd 1000.7 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.329 (best 9.247) l2 méd 24.00  temps méd 1001.0 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.058 (best 9.057) l2 méd 23.00  temps méd 1001.2 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.896 (best 11.685) l2 méd 30.00  temps méd 1001.4 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.2 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.4 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.899 (9.798) l2 25.52 n=6                                  -
+=== --wave 0.125 --cont 4
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.659 (best 7.617) l2 méd 19.00  temps méd 1000.8 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.409 (best 9.310) l2 méd 24.00  temps méd 1000.9 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.057 (best 9.057) l2 méd 23.00  temps méd 1000.9 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.858 (best 11.722) l2 méd 30.00  temps méd 1001.6 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.4 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.858 (9.811) l2 25.52 n=6                                  -
+##### SERIE 3 (wave 0.25 retenu ; rejeu des réglages refusés par le contrôle CPU)
+=== --wave 0.25 --rounds 1
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.673 (best 7.615) l2 méd 19.00  temps méd 1000.5 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.516 (best 9.285) l2 méd 24.00  temps méd 1000.8 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.057 (best 9.053) l2 méd 23.00  temps méd 1000.6 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.741 (best 11.507) l2 méd 30.00  temps méd 1001.3 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.196 (best 12.103) l2 méd 33.34  temps méd 1000.4 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.874 (9.771) l2 25.42 n=6                                  -
+=== --wave 0.25 --t0 0.8
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.659 (best 7.616) l2 méd 19.00  temps méd 1000.5 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.390 (best 9.236) l2 méd 24.00  temps méd 1000.9 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.055 (best 9.054) l2 méd 23.00  temps méd 1001.0 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.683 (best 11.485) l2 méd 30.00  temps méd 1001.4 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.3 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.825 (9.759) l2 25.52 n=6                                  -
+=== --wave 0.25 --sa 0.6
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : 2 processus consommateurs
+=== --wave 0.25 --cont 0
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : 1 processus consommateurs
+=== --wave 0.25 --cont 4
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : 2 processus consommateurs
+##### SERIE 4 (rejeu des trois refus du contrôle CPU de la série 3)
+=== --wave 0.25 --sa 0.6
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.674 (best 7.642) l2 méd 19.00  temps méd 1000.8 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.429 (best 9.285) l2 méd 24.00  temps méd 1001.0 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.056 (best 9.054) l2 méd 23.00  temps méd 1001.1 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.759 (best 11.512) l2 méd 30.00  temps méd 1001.4 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.3 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.847 (9.776) l2 25.52 n=6                                  -
+=== --wave 0.25 --cont 0
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.632 (best 7.613) l2 méd 19.00  temps méd 1000.6 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.494 (best 9.281) l2 méd 24.00  temps méd 1001.0 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.057 (best 9.055) l2 méd 23.00  temps méd 1000.9 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.692 (best 11.631) l2 méd 30.00  temps méd 1002.7 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.2 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.4 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.840 (9.791) l2 25.52 n=6                                  -
+=== --wave 0.25 --cont 4
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Rapide     l10 méd 7.643 (best 7.615) l2 méd 19.00  temps méd 1000.6 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Rapide     l10 méd 9.336 (best 9.232) l2 méd 24.00  temps méd 1001.0 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Rapide     l10 méd 9.057 (best 9.054) l2 méd 23.00  temps méd 1001.2 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Rapide     l10 méd 11.727 (best 11.464) l2 méd 30.00  temps méd 1001.4 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.3 ms
+graphe                  cotengra pleine puissance              cycle2 rejeu (defaut)    cycle2 rejeu (plafond cotengra)                 rust cycle4 Rapide                  rust cycle4 Lourd
+rust cycle4 Rapide                         9.821 (9.755) l2 25.52 n=6                                  -
+FINI
+##### SERIE 5 (Lourd, entrainement, 3 graines ; DEFAULT.wave_len passe a 0.25 d'apres les series 1 a 4)
+=== LOURD --wave 0.25
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, m
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Lourd      l10 méd 7.615 (best 7.613) l2 méd 19.00  temps méd 10000.5 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Lourd      l10 méd 9.230 (best 9.221) l2 méd 24.00  temps méd 10000.8 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Lourd      l10 méd 9.053 (best 9.053) l2 méd 23.00  temps méd 10001.1 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Lourd      l10 méd 11.351 (best 11.287) l2 méd 30.00  temps méd 10001.2 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Lourd      l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 10000.2 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Lourd      l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 10000.4 ms
+rust cycle4 Lourd                          9.735 (9.723) l2 25.52 n=6                                  -
+=== LOURD --wave 1.0
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, m
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Lourd      l10 méd 7.615 (best 7.612) l2 méd 19.00  temps méd 10000.9 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Lourd      l10 méd 9.238 (best 9.233) l2 méd 24.00  temps méd 10002.0 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Lourd      l10 méd 9.055 (best 9.053) l2 méd 23.00  temps méd 10000.6 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Lourd      l10 méd 11.356 (best 11.325) l2 méd 30.00  temps méd 10000.9 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Lourd      l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 10000.2 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Lourd      l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 10000.5 ms
+rust cycle4 Lourd                          9.738 (9.731) l2 25.52 n=6                                  -
+=== LOURD --wave 2.5
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, m
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle4 Lourd      l10 méd 7.612 (best 7.612) l2 méd 19.00  temps méd 10000.5 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle4 Lourd      l10 méd 9.222 (best 9.204) l2 méd 24.00  temps méd 10000.6 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle4 Lourd      l10 méd 9.055 (best 9.055) l2 méd 23.00  temps méd 10000.8 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle4 Lourd      l10 méd 12.649 (best 11.370) l2 méd 30.00  temps méd 10001.1 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle4 Lourd      l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 10000.2 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle4 Lourd      l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 10000.4 ms
+rust cycle4 Lourd                          9.950 (9.734) l2 25.52 n=6                                  -
+FINI2

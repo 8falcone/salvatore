@@ -1,0 +1,96 @@
+diff --git a/src/bench.rs b/src/bench.rs
+index 26241b1..42bd7e3 100644
+--- a/src/bench.rs
++++ b/src/bench.rs
+@@ -130,6 +130,7 @@ pub fn run_bench(args: &[String]) {
+         ntop: opt("--ntop").map(|x| x as usize).unwrap_or(DEFAULT.ntop),
+         k: opt("--k").map(|x| x as usize).unwrap_or(DEFAULT.k),
+         ram_cap: opt("--ram").map(|x| x != 0.0).unwrap_or(DEFAULT.ram_cap),
++        max_width: None,
+     };
+     println!("paramètres du pipeline cycle 2 : {params:?}");
+     let skip_c1 = args.iter().any(|a| a == "--sans-cycle1");
+diff --git a/src/main.rs b/src/main.rs
+index 5f43f18..9a90608 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -36,11 +36,33 @@ fn export(dir: &str) {
+     }
+ }
+ 
++/// REJEU du cycle 2 (cycle 4) : `c2rejeu <sortie.json> [--cap]`, 11 graines, Rapide, 9 graphes.
++fn c2rejeu(args: &[String]) {
++    let cot: serde_json::Value = serde_json::from_str(&std::fs::read_to_string("bench/cotengra_full_seeds.json").unwrap()).unwrap();
++    let mut out = serde_json::Map::new();
++    for (name, g, _) in generators::all_graphs() {
++        let cap = if args.iter().any(|a| a == "--cap") { cot["graphs"][name.as_str()]["median_log2_size"].as_f64() } else { None };
++        let p = pipeline::Params { max_width: cap, ..pipeline::DEFAULT };
++        let (mut l10, mut l2, mut ms) = (vec![], vec![], vec![]);
++        for seed in 0..11u64 {
++            let r = pipeline::pipeline(&g, std::time::Duration::from_secs_f64(1.0), seed, &p);
++            let t = tree::Tree::from_ssa(&g, &r.path).unwrap();
++            t.verify(&g).expect("arbre rejeté");
++            let c = cost::cost(&g, &t);
++            l10.push(c.log10_flops); l2.push(c.log2_width); ms.push(r.elapsed.as_secs_f64() * 1e3);
++        }
++        println!("{name} cap {cap:?} l10 {l10:.3?} l2 {l2:.2?}");
++        out.insert(name, serde_json::json!({"l10": l10, "l2": l2, "ms": ms}));
++    }
++    std::fs::write(&args[0], serde_json::to_string(&out).unwrap()).unwrap();
++}
++
+ fn main() {
+     let args: Vec<String> = std::env::args().collect();
+     match args.get(1).map(|s| s.as_str()) {
+         Some("export") => export(args.get(2).map(|s| s.as_str()).unwrap_or("bench/graphs")),
+         Some("bench") => bench::run_bench(&args[2..]),
++        Some("c2rejeu") => c2rejeu(&args[2..]),
+         _ => eprintln!("usage : tensor-opt export <dossier> | bench [--rapide] [--train]"),
+     }
+ }
+diff --git a/src/pipeline.rs b/src/pipeline.rs
+index 21ab762..d2f1242 100644
+--- a/src/pipeline.rs
++++ b/src/pipeline.rs
+@@ -20,9 +20,11 @@ pub struct Params {
+     /// mode RAM : plafond = largeur du meilleur arbre de l'étape 1, jamais dépassée ; seuls les arbres
+     /// qui la respectent sont retenus au final
+     pub ram_cap: bool,
++    /// REJEU cycle 4 : plafond log2 imposé (info) ; None = comportement du cycle 2
++    pub max_width: Option<f64>,
+ }
+ 
+-pub const DEFAULT: Params = Params { frac: 0.3, ntop: 8, k: 8, ram_cap: true };
++pub const DEFAULT: Params = Params { frac: 0.3, ntop: 8, k: 8, ram_cap: true, max_width: None };
+ 
+ pub struct PipeResult {
+     pub path: Vec<(usize, usize)>,
+@@ -39,7 +41,15 @@ pub fn pipeline(g: &Hypergraph, budget: Duration, seed: u64, p: &Params) -> Pipe
+     let (top, draws) = multistart_top(g, budget.mul_f64(p.frac), seed, p.ntop);
+     let flops_stage1 = top[0].flops;
+     let n = g.n_tensors();
+-    let width0 = cost(g, &Tree::from_ssa(g, &top[0].path).unwrap()).log2_width;
++    let mut width0 = cost(g, &Tree::from_ssa(g, &top[0].path).unwrap()).log2_width;
++    let mut top = top;
++    if let Some(cap) = p.max_width {
++        let ok: Vec<_> = top.iter().filter(|d| cost(g, &Tree::from_ssa(g, &d.path).unwrap()).log2_width <= cap + 1e-9).cloned().collect();
++        if !ok.is_empty() {
++            top = ok;
++            width0 = cap;
++        }
++    }
+     let max_size = if p.ram_cap { (width0 + 1e-9).exp2() } else { f64::INFINITY };
+     let res: Vec<(f64, f64, Vec<(usize, usize)>)> = top
+         .par_iter()
+diff --git a/src/randgreedy.rs b/src/randgreedy.rs
+index fe9d22a..e09a72a 100644
+--- a/src/randgreedy.rs
++++ b/src/randgreedy.rs
+@@ -118,6 +118,7 @@ fn pair_sizes(p: &Prep, cnt: &[u32], a: &[usize], b: &[usize]) -> (f64, f64) {
+     (res, uni)
+ }
+ 
++#[derive(Clone)]
+ pub struct Draw {
+     pub path: Vec<(usize, usize)>,
+     pub flops: f64,
