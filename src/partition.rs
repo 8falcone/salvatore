@@ -222,30 +222,46 @@ fn rebalance(st: &mut State, bound: i64, cut: &mut i64) {
     }
 }
 
+/// Clé de tas FM : (gain biaisé, aléa << 32 | sommet) ; même ordre total que le triplet (gain, aléa, sommet).
+#[inline]
+fn hkey(g: i64, r: u32, v: u32) -> (u64, u64) {
+    ((g as u64) ^ (1 << 63), ((r as u64) << 32) | v as u64)
+}
+
 /// Une série de passes FM. `cut` est le coût de coupe courant, mis à jour par les gains exacts.
+/// Cycle 5 : tampons hors de la boucle des passes, clés de tas en deux u64, tas initial par heapify
+/// (l'ordre de sortie du tas ne dépend que de l'ordre total des clés, qui sont toutes distinctes par le sommet,
+/// et les tirages de l'aléa se font dans le même ordre : résultats identiques).
 fn fm(st: &mut State, bound: i64, cut: &mut i64, rng: &mut SplitMix) {
     let nv = st.hg.nv();
     let limit = 100usize.max(nv / 8);
+    let mut locked = vec![false; nv];
+    let mut heap: BinaryHeap<(u64, u64)> = BinaryHeap::new();
+    let mut moves: Vec<u32> = Vec::new();
+    let mut deferred: Vec<u32> = Vec::new();
+    let mut init: Vec<(u64, u64)> = Vec::with_capacity(nv);
     for _pass in 0..10 {
         let start_cut = *cut;
-        let mut locked = vec![false; nv];
-        let mut heap: BinaryHeap<(i64, u32, u32)> = BinaryHeap::new();
+        locked.iter_mut().for_each(|x| *x = false);
+        init.clear();
         for v in 0..nv {
-            heap.push((st.gain(v), rng.next_u64() as u32, v as u32));
+            init.push(hkey(st.gain(v), rng.next_u64() as u32, v as u32));
         }
-        let mut moves: Vec<u32> = Vec::new();
-        let mut deferred: Vec<u32> = Vec::new();
+        heap = BinaryHeap::from(std::mem::take(&mut init));
+        moves.clear();
+        deferred.clear();
         let mut cur = *cut;
         let (mut best_cut, mut best_len) = (cur, 0usize);
         let mut best_imb = (st.wt[0] - st.wt[1]).abs();
-        while let Some((gs, _, v)) = heap.pop() {
-            let v = v as usize;
+        while let Some((k1, k2)) = heap.pop() {
+            let gs = (k1 ^ (1 << 63)) as i64;
+            let v = (k2 & 0xffff_ffff) as usize;
             if locked[v] {
                 continue;
             }
             let g = st.gain(v);
             if g != gs {
-                heap.push((g, rng.next_u64() as u32, v as u32));
+                heap.push(hkey(g, rng.next_u64() as u32, v as u32));
                 continue;
             }
             let t = 1 - st.side[v] as usize;
@@ -264,13 +280,13 @@ fn fm(st: &mut State, bound: i64, cut: &mut i64, rng: &mut SplitMix) {
                 }
                 for &u in p {
                     if !locked[u as usize] {
-                        heap.push((st.gain(u as usize), rng.next_u64() as u32, u));
+                        heap.push(hkey(st.gain(u as usize), rng.next_u64() as u32, u));
                     }
                 }
             }
             for u in deferred.drain(..) {
                 if !locked[u as usize] {
-                    heap.push((st.gain(u as usize), rng.next_u64() as u32, u));
+                    heap.push(hkey(st.gain(u as usize), rng.next_u64() as u32, u));
                 }
             }
             let imb = (st.wt[0] - st.wt[1]).abs();
@@ -283,6 +299,8 @@ fn fm(st: &mut State, bound: i64, cut: &mut i64, rng: &mut SplitMix) {
                 break;
             }
         }
+        init = heap.into_vec();
+        init.clear();
         for &v in moves[best_len..].iter().rev() {
             st.do_move(v as usize);
         }

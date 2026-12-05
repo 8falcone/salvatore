@@ -698,3 +698,117 @@ fn recuit_cout_incremental_egal_cout_recalcule() {
     }
     assert!(last_best > 0.0);
 }
+
+// ---------- Cycle 5 : non-régression des optimisations bas niveau ----------
+// Écrits AVANT les optimisations : les empreintes de `bench/golden_cycle4.txt` ont été produites par le code
+// instrumenté mais non optimisé (commit d'instrumentation du cycle 5), sur nombres d'itérations FIXES.
+
+#[test]
+fn cycle5_empreintes_identiques_au_code_du_cycle_4() {
+    let attendu = std::fs::read_to_string("bench/golden_cycle4.txt").expect("bench/golden_cycle4.txt");
+    let mut lignes = Vec::new();
+    for (name, g, _) in all_graphs() {
+        for s in crate::profile::golden_run(&g, 1) {
+            lignes.push(format!("{name} {} {:016x}", s.name, s.hash));
+        }
+    }
+    let att: Vec<&str> = attendu.lines().collect();
+    assert_eq!(att.len(), lignes.len(), "nombre de lignes d'empreintes");
+    let diff: Vec<String> = att.iter().zip(&lignes).filter(|(a, b)| a != &&b.as_str()).map(|(a, b)| format!("attendu {a} obtenu {b}")).collect();
+    assert!(diff.is_empty(), "empreintes différentes du cycle 4 : {diff:#?}");
+}
+
+/// Fenêtre de `k` feuilles autour de `v`, construite comme `try_node` en mode déterministe.
+fn fenetre(t: &Tree, g: &Hypergraph, v: usize, k: usize) -> Vec<usize> {
+    let ld: Vec<f64> = g.dims.iter().map(|&d| (d as f64).log2()).collect();
+    let mut fr = vec![t.nodes[v].left.unwrap(), t.nodes[v].right.unwrap()];
+    while fr.len() < k {
+        let mut pick: Option<(f64, usize)> = None;
+        for (p, &x) in fr.iter().enumerate() {
+            if t.nodes[x].leaf.is_some() {
+                continue;
+            }
+            let sc: f64 = t.nodes[x].inds.iter().map(|&i| ld[i]).sum();
+            if pick.is_none_or(|(b, _)| sc > b) {
+                pick = Some((sc, p));
+            }
+        }
+        let Some((_, p)) = pick else { break };
+        let x = fr[p];
+        fr[p] = t.nodes[x].left.unwrap();
+        fr.push(t.nodes[x].right.unwrap());
+    }
+    fr
+}
+
+#[test]
+fn cycle5_dp_rapide_egale_la_reference_bit_a_bit() {
+    let mut n_fenetres = 0;
+    let mut graphes: Vec<Hypergraph> = reseaux_8_a_10();
+    graphes.extend(all_graphs().into_iter().map(|(_, g, _)| g));
+    for g in &graphes {
+        let path = if g.n_tensors() <= 10 { random_ssa(g.n_tensors(), 3) } else { greedy_ssa(g) };
+        let t = Tree::from_ssa(g, &path).unwrap();
+        let cap = cost(g, &t).log2_width;
+        for v in (0..t.nodes.len()).filter(|&v| t.nodes[v].leaf.is_none()).step_by(3) {
+            for k in [3usize, 6, 8] {
+                let fr = fenetre(&t, g, v, k);
+                if fr.len() < 3 {
+                    continue;
+                }
+                let leaves: Vec<Vec<usize>> = fr.iter().map(|&x| t.nodes[x].inds.clone()).collect();
+                for max_size in [f64::INFINITY, (cap - 1.0).exp2(), cap.exp2()] {
+                    let a = dp::optimal_sub_cap_ref(&g.dims, &leaves, &t.nodes[v].inds, max_size).expect("ref");
+                    let b = dp::optimal_sub_cap(&g.dims, &leaves, &t.nodes[v].inds, max_size).expect("rapide");
+                    assert_eq!(a.cost.to_bits(), b.cost.to_bits(), "coût différent (fenêtre {v}, k {k})");
+                    assert_eq!(a.split, b.split, "découpes différentes (fenêtre {v}, k {k})");
+                    if a.cost.is_finite() {
+                        for s in 1..(1u32 << fr.len()) {
+                            assert_eq!(a.inds_of(s), b.inds_of(s), "indices du sous-ensemble {s} différents");
+                        }
+                    }
+                    n_fenetres += 1;
+                }
+            }
+        }
+    }
+    eprintln!("DP rapide contre référence : {n_fenetres} fenêtres identiques");
+    assert!(n_fenetres > 500);
+}
+
+#[test]
+fn cycle5_dp_rapide_controle_positif_la_comparaison_voit_une_difference() {
+    // contrôle positif : si l'on corrompt une dimension, la comparaison doit échouer
+    let g = chem_like(9, 3, 2, 2, &[2, 3, 4, 8], 22);
+    let t = Tree::from_ssa(&g, &random_ssa(9, 3)).unwrap();
+    let v = t.root;
+    let fr = fenetre(&t, &g, v, 8);
+    let leaves: Vec<Vec<usize>> = fr.iter().map(|&x| t.nodes[x].inds.clone()).collect();
+    let a = dp::optimal_sub_cap_ref(&g.dims, &leaves, &t.nodes[v].inds, f64::INFINITY).unwrap();
+    let mut dims2 = g.dims.clone();
+    dims2[leaves[0][0]] += 1;
+    let b = dp::optimal_sub_cap(&dims2, &leaves, &t.nodes[v].inds, f64::INFINITY).unwrap();
+    assert_ne!(a.cost.to_bits(), b.cost.to_bits());
+}
+
+#[test]
+fn cycle5_memo_de_dp_ne_change_pas_les_arbres() {
+    use crate::reconf::{try_node_w, Tabs, Work};
+    for (name, g, _) in all_graphs().into_iter().filter(|(n, _, _)| n == "qaoa40_p2" || n == "chem1" || n == "syc5x5_d12") {
+        let mut t1 = Tree::from_ssa(&g, &greedy_ssa(&g)).unwrap();
+        let mut t2 = t1.clone();
+        let tb = Tabs::new(&g);
+        let (mut w1, mut w2) = (Work::default(), Work::default());
+        w2.use_memo = true;
+        let (mut r1, mut r2) = (SplitMix(11), SplitMix(11));
+        let ints: Vec<usize> = (0..t1.nodes.len()).filter(|&v| t1.nodes[v].leaf.is_none()).collect();
+        for _ in 0..6 {
+            for &v in &ints {
+                let a = try_node_w(&g, &tb, &mut w1, &mut t1, v, 8, f64::INFINITY, Some(&mut r1));
+                let b = try_node_w(&g, &tb, &mut w2, &mut t2, v, 8, f64::INFINITY, Some(&mut r2));
+                assert_eq!(a, b, "{name} : décision différente");
+            }
+        }
+        assert_eq!(crate::profile::hash_tree(&t1), crate::profile::hash_tree(&t2), "{name} : arbres différents avec et sans mémo");
+    }
+}
