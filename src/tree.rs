@@ -75,7 +75,8 @@ impl Tree {
         // comptes par sous-arbre (paires (indice, nb de feuilles le portant)), triés
         let mut cnt: Vec<Vec<(usize, usize)>> = Vec::with_capacity(2 * n - 1);
         for (k, t) in g.inputs.iter().enumerate() {
-            let mut s = t.clone();
+            // indices pendants (un seul tenseur, fermés) sommés dans la feuille, comme `verify` et cotengra
+            let mut s: Vec<usize> = t.iter().cloned().filter(|&i| is_open[i] || total[i] > 1).collect();
             s.sort_unstable();
             cnt.push(s.iter().map(|&i| (i, 1)).collect());
             nodes.push(Node { left: None, right: None, leaf: Some(k), inds: s });

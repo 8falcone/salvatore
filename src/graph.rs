@@ -83,6 +83,34 @@ impl Hypergraph {
         Ok(())
     }
 
+    /// Retire les indices « pendants » : portés par un seul tenseur et absents de la sortie. Ils sont
+    /// sommés dans leur tenseur avant toute contraction, sans coût de contraction (convention de
+    /// cotengra). Un chemin SSA du réseau réduit vaut pour le réseau d'origine (mêmes tenseurs).
+    pub fn without_dangling(&self) -> Hypergraph {
+        let c = self.counts();
+        let mut keep = vec![true; self.dims.len()];
+        let mut is_open = vec![false; self.dims.len()];
+        for &o in &self.output {
+            is_open[o] = true;
+        }
+        for i in 0..self.dims.len() {
+            keep[i] = is_open[i] || c[i] > 1;
+        }
+        if keep.iter().all(|&k| k) {
+            return self.clone();
+        }
+        let mut new_id = vec![usize::MAX; self.dims.len()];
+        let (mut labels, mut dims) = (Vec::new(), Vec::new());
+        for i in (0..self.dims.len()).filter(|&i| keep[i]) {
+            new_id[i] = labels.len();
+            labels.push(self.labels[i].clone());
+            dims.push(self.dims[i]);
+        }
+        let inputs = self.inputs.iter().map(|t| t.iter().filter(|&&i| keep[i]).map(|&i| new_id[i]).collect()).collect();
+        let output = self.output.iter().map(|&i| new_id[i]).collect();
+        Hypergraph { labels, dims, inputs, output }
+    }
+
     pub fn to_json(&self) -> GraphJson {
         let name = |i: &usize| self.labels[*i].clone();
         GraphJson {

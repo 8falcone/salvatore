@@ -9,7 +9,10 @@ repository = "https://github.com/8falcone/salvatore"
 readme = "README.md"
 keywords = ["tensor-network", "contraction", "hypergraph", "quantum", "optimization"]
 categories = ["algorithms", "science"]
-exclude = ["bench/", "pyref/", "RESEARCH_LOG.md", "TODO.md", "DONE.md", "PHASE2-REGLES.md"]
+exclude = ["bench/", "pyref/", "python/", "pyproject.toml", "RESEARCH_LOG.md", "TODO.md", "DONE.md", "PHASE2-REGLES.md"]
+
+[workspace]
+members = ["python"]
 
 [dependencies]
 rand = "0.8"

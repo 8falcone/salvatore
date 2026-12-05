@@ -812,3 +812,19 @@ fn cycle5_memo_de_dp_ne_change_pas_les_arbres() {
         assert_eq!(crate::profile::hash_tree(&t1), crate::profile::hash_tree(&t2), "{name} : arbres différents avec et sans mémo");
     }
 }
+
+/// Indices pendants (un seul tenseur, fermés) : convention de cotengra, sommés dans la feuille sans coût.
+/// Valeurs de `cotengra.ContractionTree.contraction_cost()` (0.8.4) sur le même réseau.
+#[test]
+fn indices_pendants_convention_cotengra() {
+    let j = r#"{"inputs": [["x","a"],["a","b"],["b","y"]], "output": [], "size_dict": {"x":5,"a":3,"b":4,"y":7}}"#;
+    let g = Hypergraph::from_json_str(j).unwrap();
+    for (ssa, attendu) in [(vec![(0, 1), (3, 2)], 16.0), (vec![(1, 2), (0, 3)], 15.0), (vec![(0, 2), (3, 1)], 24.0)] {
+        let t = Tree::from_ssa(&g, &ssa).unwrap();
+        t.verify(&g).unwrap();
+        assert_eq!(cost(&g, &t).flops, attendu);
+        assert_eq!(crate::path_cost(&g, &ssa).unwrap().flops, attendu);
+    }
+    let s = crate::optimize(&g, std::time::Duration::from_millis(50), 0, None).unwrap();
+    assert_eq!(s.flops, 15.0);
+}

@@ -1,6 +1,6 @@
 # salvatore
 
-A tensor network contraction path optimizer written in Rust, with no Python at run time.
+A tensor network contraction path optimizer written in Rust, usable from Python, as a Rust library, or as a command line tool.
 
 Given a tensor network (input index lists, output indices, index sizes), `salvatore` searches for a contraction tree that minimizes the total number of floating point operations under a fixed wall-clock budget, optionally under a cap on the largest intermediate tensor (log2 width). The search combines a randomized greedy, hypergraph partitioning, subtree reconfiguration by dynamic programming, and simulated annealing, run in parallel on all cores.
 
@@ -50,7 +50,7 @@ cargo test --release
 
 The published numbers were obtained with `RUSTFLAGS="-C target-cpu=native"`.
 
-## Usage
+## Command line
 
 Input format (same as `opt_einsum` / `cotengra` inputs):
 
@@ -65,6 +65,45 @@ Find a path:
 ```
 
 Output is JSON on stdout: `ssa_path`, `log10_flops`, `log2_width`, `elapsed_ms`.
+
+## Python
+
+Not on PyPI yet. Build from source (needs Rust 1.85 or later, Python 3.9 or later):
+
+```sh
+pip install git+https://github.com/8falcone/salvatore
+```
+
+or, from a clone, `pip install maturin && maturin develop --release` inside a virtual environment.
+
+```python
+import salvatore
+
+inputs = [("a", "b"), ("b", "c"), ("c", "d")]   # one tuple of index labels per tensor
+output = ("a", "d")                              # open indices
+size_dict = {"a": 2, "b": 64, "c": 64, "d": 8}   # label -> dimension
+
+res = salvatore.optimize(inputs, output, size_dict, time_budget=1.0, seed=0, max_width=None)
+
+res.path           # [(0, 1), (0, 1)], opt_einsum linear format
+res.ssa_path       # ((0, 1), (2, 3)), cotengra SSA format
+res.tree           # (2, (0, 1)), nested pairs of input positions
+res.flops          # 9216.0
+res.log2_width     # log2 of the largest intermediate (elements)
+res.width_cap_respected
+```
+
+The input is the `opt_einsum` / `cotengra` form, labels may be any hashable, and an index may touch more than two tensors (hyperedge). `time_budget` is wall-clock seconds; the search runs on all cores and releases the GIL. `max_width` caps log2 of the size of every intermediate; if no tree is found under the cap, the best tree is still returned and `width_cap_respected` is `False`. The path can be passed directly to `opt_einsum.contract(eq, *arrays, optimize=res.path)`. `salvatore.contraction_cost(inputs, output, size_dict, ssa_path)` recosts any path with the same convention as `cotengra` (an index carried by a single tensor and absent from the output is summed inside that tensor first, at no cost).
+
+Tests: `pip install pytest numpy opt_einsum && pytest` (from a clone, after `maturin develop`).
+
+## Rust
+
+```rust
+let g = salvatore::Hypergraph::from_json_str(&std::fs::read_to_string("net.json")?)?;
+let sol = salvatore::optimize(&g, std::time::Duration::from_secs(1), 0, None)?;
+println!("{:?} {}", sol.path, sol.log10_flops);
+```
 
 ## Reproducing the benchmarks
 
@@ -99,7 +138,7 @@ Raw outputs of the published run are committed under `bench/` (`bench_output_cyc
 - Only flops are optimized, under a width cap taken from `cotengra`. No memory-write cost model.
 - No slicing, and in particular no dynamic slicing.
 - No numerical contraction of the large networks: only the combinatorial cost is checked there. Small test networks are contracted and compared to `einsum`.
-- No Python bindings yet. Only a command line tool.
+- Python bindings are not on PyPI yet: install from source. Index traces (an index repeated inside one tensor) are not supported.
 - Not bit-for-bit reproducible: multi-start and waves depend on wall-clock time.
 - One 8-core machine. `cotengra`'s `max_time=1` mode actually runs 3 to 8.5 s on circuits, so the 1 s comparison is not at equal wall-clock time.
 - Margins are small: qaoa40_p2 is ahead by only 0.005, qaoa50_hold is 0.043 behind the reference median, and the chemistry graphs sit exactly at the `cotengra` optimum, so the benchmark no longer separates methods there.

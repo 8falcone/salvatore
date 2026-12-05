@@ -1,22 +1,4 @@
-#![allow(dead_code)]
-mod anneal;
-mod bench;
-mod dp;
-mod randgreedy;
-mod reconf;
-mod partition;
-mod prof;
-mod profile;
-mod pipeline;
-mod cost;
-mod dense;
-mod generators;
-mod graph;
-mod optimizer;
-mod tree;
-#[cfg(test)]
-mod tests;
-
+use salvatore::{bench, cost, generators, graph, optimizer, profile, tree};
 use std::path::Path;
 
 fn export(dir: &str) {
@@ -46,12 +28,9 @@ fn solve(args: &[String]) {
     let file = args.first().expect("fichier de graphe JSON attendu");
     let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).and_then(|v| v.parse::<f64>().ok());
     let g = graph::Hypergraph::from_json_str(&std::fs::read_to_string(file).expect("lecture du graphe")).expect("graphe invalide");
-    let p = pipeline::Params { max_width: opt("--max-width"), ..pipeline::DEFAULT };
-    let r = pipeline::pipeline(&g, std::time::Duration::from_secs_f64(opt("--budget").unwrap_or(1.0)), opt("--seed").unwrap_or(0.0) as u64, &p);
-    let t = tree::Tree::from_ssa(&g, &r.path).unwrap();
-    t.verify(&g).expect("arbre rejeté");
-    let c = cost::cost(&g, &t);
-    println!("{}", serde_json::json!({"ssa_path": r.path, "log10_flops": c.log10_flops, "log2_width": c.log2_width, "elapsed_ms": r.elapsed.as_secs_f64() * 1e3}));
+    let budget = std::time::Duration::from_secs_f64(opt("--budget").unwrap_or(1.0));
+    let r = salvatore::optimize(&g, budget, opt("--seed").unwrap_or(0.0) as u64, opt("--max-width")).expect("arbre rejeté");
+    println!("{}", serde_json::json!({"ssa_path": r.path, "log10_flops": r.log10_flops, "log2_width": r.log2_width, "elapsed_ms": r.elapsed.as_secs_f64() * 1e3}));
 }
 
 fn main() {
