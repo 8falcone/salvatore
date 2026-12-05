@@ -63,6 +63,6 @@ fn main() {
         Some("profile") => profile::run_profile(&args[2..]),
         Some("micro") => profile::run_micro(&args[2..]),
         Some("golden") => profile::run_golden(),
-        _ => eprintln!("usage : tensor-opt export <dossier> | bench [--rapide] [--train] ... | solve <graphe.json> [--budget S] [--seed N] [--max-width W]"),
+        _ => eprintln!("usage : salvatore export <dossier> | bench [--rapide] [--train] ... | solve <graphe.json> [--budget S] [--seed N] [--max-width W]"),
     }
 }

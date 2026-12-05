@@ -2,3 +2,7 @@
 /pyref/lib/
 __pycache__/
 .cargo/
+*.tmp
+*.log.tmp
+/perf.data*
+/flamegraph.svg
