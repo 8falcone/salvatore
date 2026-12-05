@@ -72,7 +72,7 @@ Output is JSON on stdout: `ssa_path`, `log10_flops`, `log2_width`, `elapsed_ms`.
 pip install salvatore
 ```
 
-Prebuilt wheels: Linux (x86_64, aarch64, musl), macOS (Intel, Apple Silicon), Windows (x64), Python 3.9 or later. Elsewhere pip builds from source, which needs Rust 1.85 or later. From a clone: `pip install maturin && maturin develop --release` inside a virtual environment.
+Prebuilt wheels: Linux (x86_64, aarch64, musl), macOS (Intel, Apple Silicon), Windows (x64), Python 3.10 or later. Elsewhere pip builds from source, which needs Rust 1.85 or later. From a clone: `pip install maturin && maturin develop --release` inside a virtual environment.
 
 Drop-in optimizer for `opt_einsum`, `cotengra` and libraries built on them such as `quimb`:
 
