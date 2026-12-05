@@ -1,0 +1,456 @@
+{
+ "cotengra": "0.8.4",
+ "results": [
+  {
+   "key": "salvatore|qaoa40_p2|1.0",
+   "ct_log10": 7.612291766016375,
+   "ours_log10": 7.612291766016375,
+   "ct_width": 19.0,
+   "ours_width": 19.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|qaoa60_p2|1.0",
+   "ct_log10": 9.222153145886233,
+   "ours_log10": 9.222153145886233,
+   "ct_width": 24.0,
+   "ours_width": 24.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|syc5x5_d12|1.0",
+   "ct_log10": 9.05330659952745,
+   "ours_log10": 9.05330659952745,
+   "ct_width": 23.0,
+   "ours_width": 23.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|syc6x6_d12|1.0",
+   "ct_log10": 11.290116164680715,
+   "ours_log10": 11.290116164680715,
+   "ct_width": 30.0,
+   "ours_width": 30.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|chem1|1.0",
+   "ct_log10": 9.059743017377036,
+   "ours_log10": 9.059743017377036,
+   "ct_width": 23.169925001442316,
+   "ours_width": 23.169925001442312,
+   "dlog10": 0.0,
+   "dwidth": 3.552713678800501e-15,
+   "ok": true
+  },
+  {
+   "key": "salvatore|chem2|1.0",
+   "ct_log10": 12.102871086673897,
+   "ours_log10": 12.102871086673897,
+   "ct_width": 33.924812503605786,
+   "ours_width": 33.92481250360578,
+   "dlog10": 0.0,
+   "dwidth": 7.105427357601002e-15,
+   "ok": true
+  },
+  {
+   "key": "salvatore|qaoa50_hold|1.0",
+   "ct_log10": 8.829771157959165,
+   "ours_log10": 8.829771157959165,
+   "ct_width": 22.0,
+   "ours_width": 22.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|syc5x6_hold|1.0",
+   "ct_log10": 9.693788811260983,
+   "ours_log10": 9.693788811260983,
+   "ct_width": 25.0,
+   "ours_width": 25.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|chem_hold|1.0",
+   "ct_log10": 9.693850382137153,
+   "ours_log10": 9.693850382137153,
+   "ct_width": 23.75488750216347,
+   "ours_width": 23.75488750216347,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|qaoa40_p2|10.0",
+   "ct_log10": 7.612278022292578,
+   "ours_log10": 7.612278022292578,
+   "ct_width": 19.0,
+   "ours_width": 19.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|qaoa60_p2|10.0",
+   "ct_log10": 9.169177352067269,
+   "ours_log10": 9.169177352067269,
+   "ct_width": 24.0,
+   "ours_width": 24.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|syc5x5_d12|10.0",
+   "ct_log10": 9.05330659952745,
+   "ours_log10": 9.05330659952745,
+   "ct_width": 23.0,
+   "ours_width": 23.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|syc6x6_d12|10.0",
+   "ct_log10": 11.267859755250853,
+   "ours_log10": 11.267859755250853,
+   "ct_width": 30.0,
+   "ours_width": 30.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|chem1|10.0",
+   "ct_log10": 9.059743017377036,
+   "ours_log10": 9.059743017377036,
+   "ct_width": 23.169925001442316,
+   "ours_width": 23.169925001442312,
+   "dlog10": 0.0,
+   "dwidth": 3.552713678800501e-15,
+   "ok": true
+  },
+  {
+   "key": "salvatore|chem2|10.0",
+   "ct_log10": 12.102871086673897,
+   "ours_log10": 12.102871086673897,
+   "ct_width": 33.924812503605786,
+   "ours_width": 33.92481250360578,
+   "dlog10": 0.0,
+   "dwidth": 7.105427357601002e-15,
+   "ok": true
+  },
+  {
+   "key": "salvatore|qaoa50_hold|10.0",
+   "ct_log10": 8.585448338966582,
+   "ours_log10": 8.585448338966582,
+   "ct_width": 23.0,
+   "ours_width": 23.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|syc5x6_hold|10.0",
+   "ct_log10": 9.754139162613285,
+   "ours_log10": 9.754139162613285,
+   "ct_width": 25.0,
+   "ours_width": 25.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "salvatore|chem_hold|10.0",
+   "ct_log10": 9.693850382137153,
+   "ours_log10": 9.693850382137153,
+   "ct_width": 23.75488750216347,
+   "ours_width": 23.75488750216347,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|qaoa40_p2|1.0",
+   "ct_log10": 7.612342368015995,
+   "ours_log10": 7.612342368015995,
+   "ct_width": 19.0,
+   "ours_width": 19.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|qaoa60_p2|1.0",
+   "ct_log10": 9.166003837250067,
+   "ours_log10": 9.166003837250067,
+   "ct_width": 24.0,
+   "ours_width": 24.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|syc5x5_d12|1.0",
+   "ct_log10": 9.053307310166527,
+   "ours_log10": 9.053307310166527,
+   "ct_width": 23.0,
+   "ours_width": 23.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|syc6x6_d12|1.0",
+   "ct_log10": 11.196017119082224,
+   "ours_log10": 11.196017119082224,
+   "ct_width": 30.0,
+   "ours_width": 30.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|chem1|1.0",
+   "ct_log10": 9.060161382821898,
+   "ours_log10": 9.060161382821898,
+   "ct_width": 23.169925001442316,
+   "ours_width": 23.169925001442312,
+   "dlog10": 0.0,
+   "dwidth": 3.552713678800501e-15,
+   "ok": true
+  },
+  {
+   "key": "omeco|chem2|1.0",
+   "ct_log10": 12.102871086673897,
+   "ours_log10": 12.102871086673897,
+   "ct_width": 33.924812503605786,
+   "ours_width": 33.92481250360578,
+   "dlog10": 0.0,
+   "dwidth": 7.105427357601002e-15,
+   "ok": true
+  },
+  {
+   "key": "omeco|qaoa50_hold|1.0",
+   "ct_log10": 8.529047875945688,
+   "ours_log10": 8.529047875945688,
+   "ct_width": 23.0,
+   "ours_width": 23.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|syc5x6_hold|1.0",
+   "ct_log10": 9.648929008683433,
+   "ours_log10": 9.648929008683433,
+   "ct_width": 25.0,
+   "ours_width": 25.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|chem_hold|1.0",
+   "ct_log10": 9.693850382137153,
+   "ours_log10": 9.693850382137153,
+   "ct_width": 23.75488750216347,
+   "ours_width": 23.75488750216347,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|qaoa40_p2|10.0",
+   "ct_log10": 7.612309411641331,
+   "ours_log10": 7.612309411641331,
+   "ct_width": 19.0,
+   "ours_width": 19.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|qaoa60_p2|10.0",
+   "ct_log10": 9.166000975846185,
+   "ours_log10": 9.166000975846185,
+   "ct_width": 24.0,
+   "ours_width": 24.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|syc5x5_d12|10.0",
+   "ct_log10": 9.053313271038144,
+   "ours_log10": 9.053313271038144,
+   "ct_width": 23.0,
+   "ours_width": 23.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|syc6x6_d12|10.0",
+   "ct_log10": 11.20164172204192,
+   "ours_log10": 11.20164172204192,
+   "ct_width": 30.0,
+   "ours_width": 30.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|chem1|10.0",
+   "ct_log10": 9.060161382821898,
+   "ours_log10": 9.060161382821898,
+   "ct_width": 23.169925001442316,
+   "ours_width": 23.169925001442312,
+   "dlog10": 0.0,
+   "dwidth": 3.552713678800501e-15,
+   "ok": true
+  },
+  {
+   "key": "omeco|chem2|10.0",
+   "ct_log10": 12.102871086673897,
+   "ours_log10": 12.102871086673897,
+   "ct_width": 33.924812503605786,
+   "ours_width": 33.92481250360578,
+   "dlog10": 0.0,
+   "dwidth": 7.105427357601002e-15,
+   "ok": true
+  },
+  {
+   "key": "omeco|qaoa50_hold|10.0",
+   "ct_log10": 8.529048312677807,
+   "ours_log10": 8.529048312677807,
+   "ct_width": 23.0,
+   "ours_width": 23.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|syc5x6_hold|10.0",
+   "ct_log10": 9.6493372714742,
+   "ours_log10": 9.6493372714742,
+   "ct_width": 25.0,
+   "ours_width": 25.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco|chem_hold|10.0",
+   "ct_log10": 9.693850382137153,
+   "ours_log10": 9.693850382137153,
+   "ct_width": 23.75488750216347,
+   "ours_width": 23.75488750216347,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco_defaut|qaoa40_p2|0.0",
+   "ct_log10": 7.61231042963628,
+   "ours_log10": 7.61231042963628,
+   "ct_width": 19.0,
+   "ours_width": 19.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco_defaut|qaoa60_p2|0.0",
+   "ct_log10": 9.655465394828108,
+   "ours_log10": 9.655465394828108,
+   "ct_width": 23.0,
+   "ours_width": 23.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco_defaut|syc5x5_d12|0.0",
+   "ct_log10": 9.05332108020162,
+   "ours_log10": 9.05332108020162,
+   "ct_width": 23.0,
+   "ours_width": 23.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco_defaut|syc6x6_d12|0.0",
+   "ct_log10": 12.409492153654872,
+   "ours_log10": 12.409492153654872,
+   "ct_width": 30.0,
+   "ours_width": 30.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco_defaut|chem1|0.0",
+   "ct_log10": 9.145945345407716,
+   "ours_log10": 9.145945345407716,
+   "ct_width": 22.169925001442312,
+   "ours_width": 22.169925001442312,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco_defaut|chem2|0.0",
+   "ct_log10": 12.814783726248484,
+   "ours_log10": 12.814783726248484,
+   "ct_width": 31.169925001442316,
+   "ours_width": 31.16992500144231,
+   "dlog10": 0.0,
+   "dwidth": 7.105427357601002e-15,
+   "ok": true
+  },
+  {
+   "key": "omeco_defaut|qaoa50_hold|0.0",
+   "ct_log10": 9.053469402291286,
+   "ours_log10": 9.053469402291286,
+   "ct_width": 20.0,
+   "ours_width": 20.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco_defaut|syc5x6_hold|0.0",
+   "ct_log10": 9.945810977791131,
+   "ours_log10": 9.945810977791131,
+   "ct_width": 25.0,
+   "ours_width": 25.0,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  },
+  {
+   "key": "omeco_defaut|chem_hold|0.0",
+   "ct_log10": 9.761158890244229,
+   "ours_log10": 9.761158890244229,
+   "ct_width": 23.75488750216347,
+   "ours_width": 23.75488750216347,
+   "dlog10": 0.0,
+   "dwidth": 0.0,
+   "ok": true
+  }
+ ],
+ "all_ok": true
+}
