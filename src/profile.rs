@@ -127,6 +127,9 @@ fn graph_cap(name: &str) -> Option<f64> {
 /// `micro [--scale N]` : débit mono-fil par étape et empreintes.
 pub fn run_micro(args: &[String]) {
     let scale = args.iter().position(|a| a == "--scale").and_then(|i| args.get(i + 1)).and_then(|v| v.parse::<u64>().ok()).unwrap_or(5);
+    if args.iter().any(|a| a == "--sans-memo") {
+        crate::reconf::MEMO_ON.store(false, std::sync::atomic::Ordering::Relaxed);
+    }
     println!("MICRO (mono-fil, travail fixe, scale {scale}) : étape, unités, secondes, unités/s, empreinte");
     for (name, g, _) in all_graphs() {
         for s in golden_run(&g, scale) {

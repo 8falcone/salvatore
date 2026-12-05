@@ -71,6 +71,9 @@ fn build(plan: &SubPlan, s: u32, id: usize, frontier: &[usize], nodes: &mut [cra
     nodes[id].inds = plan.inds_of(s);
 }
 
+/// Interrupteur du mémo de DP pour `reconfigure` (vrai par défaut ; le banc de débit l'éteint pour séparer les effets).
+pub static MEMO_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
 /// Tampons réutilisés par fil pour `try_node`.
 #[derive(Default)]
 pub struct Work {
@@ -206,7 +209,7 @@ fn reconfigure_inner(
 ) -> ReconfStats {
     let mut st = ReconfStats::default();
     let tb = Tabs::new(g);
-    let mut work = Work { use_memo: true, ..Work::default() };
+    let mut work = Work { use_memo: MEMO_ON.load(std::sync::atomic::Ordering::Relaxed), ..Work::default() };
     let mut random_left = extra_random_passes.saturating_sub(1);
     let late = |d: &Option<Instant>| d.is_some_and(|d| Instant::now() >= d);
     loop {
