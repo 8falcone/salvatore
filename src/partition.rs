@@ -236,7 +236,7 @@ fn fm(st: &mut State, bound: i64, cut: &mut i64, rng: &mut SplitMix) {
     let nv = st.hg.nv();
     let limit = 100usize.max(nv / 8);
     let mut locked = vec![false; nv];
-    let mut heap: BinaryHeap<(u64, u64)> = BinaryHeap::new();
+    let mut heap: BinaryHeap<(u64, u64)>;
     let mut moves: Vec<u32> = Vec::new();
     let mut deferred: Vec<u32> = Vec::new();
     let mut init: Vec<(u64, u64)> = Vec::with_capacity(nv);

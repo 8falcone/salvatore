@@ -9,6 +9,8 @@ use std::time::Instant;
 macro_rules! counters {
     ($($name:ident),*) => {
         $(pub static $name: AtomicU64 = AtomicU64::new(0);)*
+        // mêmes noms que les compteurs globaux, par construction de la macro
+        #[allow(non_snake_case)]
         #[derive(Clone, Copy, Debug, Default)]
         pub struct Snap { $(pub $name: u64),* }
         pub fn snap() -> Snap { Snap { $($name: $name.load(Relaxed)),* } }

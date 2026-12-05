@@ -113,7 +113,7 @@ fn anneal_inner(g: &Hypergraph, t: &mut Tree, max_width: f64, p: &SaParams, stop
     for &v in &ints {
         cst[v] = union_prod(&dimf, &t.nodes[t.nodes[v].left.unwrap()].inds, &t.nodes[t.nodes[v].right.unwrap()].inds);
     }
-    let mut s = 0.0f64;
+    let mut s: f64;
     let mut temp = p.t0;
     let tmax_bits = max_width + 1e-9;
     if ints.len() < 2 {

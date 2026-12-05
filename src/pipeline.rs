@@ -143,7 +143,7 @@ pub fn pipeline(g: &Hypergraph, budget: Duration, seed: u64, p: &Params) -> Pipe
     // plafond effectif (log2), INFINITY tant que non fixé
     let mut cap_bits: f64 = p.max_width.unwrap_or(f64::INFINITY);
     let mut cap_fixed = p.max_width.is_some();
-    let (mut fallback_cap, mut flops_stage1) = (false, f64::NAN);
+    let mut flops_stage1 = f64::NAN;
     let (mut best_skel_part, mut skel_greedy_l10, mut skel_part_l10) = (false, f64::NAN, f64::NAN);
     let (mut tot_g, mut tot_p, mut draws_total) = (0u64, 0u64, 0u64);
     let (mut sa_moves, mut sa_acc) = (0u64, 0u64);
@@ -237,7 +237,6 @@ pub fn pipeline(g: &Hypergraph, budget: Duration, seed: u64, p: &Params) -> Pipe
                 // pour tout nouvel intermédiaire et la reconfiguration répare la largeur (voir reconf.rs)
                 skels = narrowest.into_inner().unwrap();
                 assert!(!skels.is_empty(), "aucun squelette tiré");
-                fallback_cap = true;
             }
             skels.sort_by(|a, b| a.flops.total_cmp(&b.flops));
             flops_stage1 = skels[0].flops;
@@ -295,7 +294,7 @@ pub fn pipeline(g: &Hypergraph, budget: Duration, seed: u64, p: &Params) -> Pipe
         }
     }
     let (flops, fw, path, fpart, bw) = best.expect("aucun arbre");
-    fallback_cap = fw > cap_bits + 1e-9;
+    let fallback_cap = fw > cap_bits + 1e-9;
     DIAGS.lock().unwrap().push(Diag {
         final_from_part: fpart,
         best_skel_part,

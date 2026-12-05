@@ -1,9 +1,15 @@
 [package]
 name = "salvatore"
-license = "MIT"
-description = "Tensor network contraction path optimizer"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.85"
+description = "Fast tensor network contraction path optimizer (greedy, hypergraph partitioning, DP reconfiguration, annealing)"
+license = "MIT"
+repository = "https://github.com/8falcone/salvatore"
+readme = "README.md"
+keywords = ["tensor-network", "contraction", "hypergraph", "quantum", "optimization"]
+categories = ["algorithms", "science"]
+exclude = ["bench/", "pyref/", "RESEARCH_LOG.md", "TODO.md", "DONE.md", "PHASE2-REGLES.md"]
 
 [dependencies]
 rand = "0.8"
