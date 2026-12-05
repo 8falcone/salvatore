@@ -224,3 +224,4 @@ fn les_six_graphes_sont_reproductibles() {
         assert_eq!(g1, g2, "{n1}");
     }
 }
+

@@ -16,7 +16,7 @@ fn export(dir: &str) {
     std::fs::create_dir_all(d).unwrap();
     let pdir = d.parent().unwrap_or(Path::new(".")).join("rust_paths");
     std::fs::create_dir_all(&pdir).unwrap();
-    for (name, g) in generators::bench_graphs() {
+    for (name, g, _) in generators::all_graphs() {
         std::fs::write(d.join(format!("{name}.json")), g.to_json_string()).unwrap();
         let path = optimizer::greedy_ssa(&g);
         let t = tree::Tree::from_ssa(&g, &path).unwrap();
@@ -36,7 +36,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(|s| s.as_str()) {
         Some("export") => export(args.get(2).map(|s| s.as_str()).unwrap_or("bench/graphs")),
-        Some("bench") => bench::run_bench(),
-        _ => eprintln!("usage : tensor-opt export <dossier> | bench"),
+        Some("bench") => bench::run_bench(&args[2..]),
+        _ => eprintln!("usage : tensor-opt export <dossier> | bench [--rapide] [--train]"),
     }
 }

@@ -82,3 +82,90 @@ Lecture mesurée : sur les six graphes, le greedy min-flops Rust est en retard d
 - Le greedy utilise le critère du coût de la paire (produit des dimensions de l'union), non le critère de réduction de taille de cotengra et opt_einsum.
 - Le choix p = 2 et les paramètres chimie sont des choix de taille, pas des cas issus de la littérature.
 - Phase 2 non commencée (voir TODO.md).
+
+## Phase 2, 2026-12-05 : graines holdout (écrites AVANT toute mesure)
+
+Choix fait sans calculer le coût d'aucun optimiseur, par une règle mécanique : graines neuves jamais utilisées (les graines déjà employées sont 4001, 6001, 7001, 7002), prises dans la suite de l'entraînement.
+- `qaoa50_hold` : QAOA p=2, graphe 3-régulier sur 50 sommets, seed 5001 (suite 4001, 6001).
+- `chem_hold` : générateur chimie, seed 7003 (suite 7001, 7002), 25 tenseurs (entre 20 et 30), degré moyen 4, 3 hyperarêtes (entre 3 et 4, valeur basse retenue), 3 indices ouverts, mêmes dimensions {2,2,3,4,4,8,16}.
+- `syc5x6_hold` : grille 5 lignes x 6 colonnes, profondeur 12. Le générateur Sycamore du projet est déterministe (aucune graine, seule la structure compte) : la nouveauté du holdout est la forme de grille 5x6, absente de l'entraînement.
+Aucun de ces paramètres n'a été ajusté après coup.
+
+## Phase 2, 2026-12-05 : garde-fous du banc (commit A)
+
+Tout chiffre ci-dessous sort de `cargo run --release -- bench` (fichier `bench/bench_output.txt`) et de `python3 pyref/cotengra_ref.py all` (fichier `bench/cotengra_ref.json`).
+
+### Ce qui a été ajouté
+- Holdout `qaoa50_hold`, `syc5x6_hold`, `chem_hold` (graines ci-dessus), exportés avec les six autres (`generators::all_graphs`), marqués `*` dans le tableau. 400, 597 et 25 tenseurs.
+- `pyref/cotengra_ref.py` : modes Rapide (`max_time=1.0`) et Lourd (`max_time=10.0`), `max_repeats=10**9`, `parallel=8`, graines 0 à 4, sur les neuf graphes. Le mode pleine puissance de la phase 1 (128 essais, graine 0) est inchangé : les six résultats de la phase 1 sont conservés tels quels dans le JSON, il a été lancé en plus sur les trois holdouts, une graine.
+- Banc Rust : méthode à budget (graphe, budget, graine), 5 graines (0 à 4), médiane et meilleur de log10(flops) et de log2(taille) calculés séparément, temps réel médian, moyennes entraînement et holdout séparées, recalcul par le vérificateur Rust des 108 arbres cotengra (0 divergent). Dans ce commit la seule méthode Rust est le greedy de la phase 1 (déterministe, insensible au budget) ; les lignes « sans budget » du banc sont donc identiques entre graines et ne comptent pas.
+
+### Mesures cotengra bridé : le budget n'est pas tenu
+`max_time` de cotengra n'interrompt pas un essai en cours : le temps réel mesuré (démarrage du pool compris) dépasse le budget dès que les essais sont longs. Médianes du temps réel : Rapide 1,0 s sur chem1, chem2, chem_hold ; 3,1 s qaoa40 ; 4,2 s qaoa50_hold ; 5,8 s syc5x5 ; 7,3 s qaoa60 ; 8,4 s syc5x6_hold ; 8,5 s syc6x6. Lourd : 10,0 à 11,3 s. Pour qaoa50_hold au budget Lourd, certaines graines ne font que 2 ou 3 essais. Conséquence pour la comparaison à « budget égal » : cotengra Rapide dépense en réalité jusqu'à 8,5 s sur les grands graphes ; on le garde tel quel (règle : on note le dépassement) et on le dit à chaque comparaison.
+
+### Tableau (greedy phase 1 et cotengra seulement)
+```
+(* = holdout ; l10 = log10(flops), l2 = log2(taille du plus grand intermédiaire) ; 5 graines, médiane et meilleur)
+graphe       méthode                          l10 méd  l10 best   l2 méd  l2 best   temps ms   tirages/s
+qaoa40_p2    rust greedy min-flops (ph.1)      11.479    11.479    26.00    26.00        1.1           -
+qaoa40_p2    cotengra Rapide                    9.687     8.796    24.00    23.00     3132.1           -
+qaoa40_p2    cotengra Lourd                     8.548     7.895    23.00    20.00    10275.0           -
+qaoa40_p2    cotengra pleine puissance          7.688     7.688    19.00    19.00    63471.9           -
+qaoa40_p2    opt_einsum greedy                 10.201    10.201    27.00    27.00       15.0           -
+
+qaoa60_p2    rust greedy min-flops (ph.1)      16.052    16.052    38.00    38.00        1.1           -
+qaoa60_p2    cotengra Rapide                   13.076    10.301    37.00    28.00     7322.2           -
+qaoa60_p2    cotengra Lourd                    10.561    10.014    27.00    25.00    10567.7           -
+qaoa60_p2    cotengra pleine puissance          9.314     9.314    24.00    24.00   139337.2           -
+qaoa60_p2    opt_einsum greedy                 12.365    12.365    28.00    28.00       31.1           -
+
+syc5x5_d12   rust greedy min-flops (ph.1)      14.176    14.176    34.00    34.00        1.2           -
+syc5x5_d12   cotengra Rapide                   11.943     9.612    33.00    25.00     5793.7           -
+syc5x5_d12   cotengra Lourd                     9.479     9.064    25.00    23.00    10634.1           -
+syc5x5_d12   cotengra pleine puissance          9.064     9.064    23.00    23.00   103803.5           -
+syc5x5_d12   opt_einsum greedy                 11.747    11.747    27.00    27.00       24.6           -
+
+syc6x6_d12   rust greedy min-flops (ph.1)      21.073    21.073    49.00    49.00        2.1           -
+syc6x6_d12   cotengra Rapide                   13.620    12.119    34.00    34.00     8469.8           -
+syc6x6_d12   cotengra Lourd                    15.263    12.711    45.00    35.00    11325.5           -
+syc6x6_d12   cotengra pleine puissance         11.385    11.385    30.00    30.00   169900.0           -
+syc6x6_d12   opt_einsum greedy                 18.677    18.677    45.00    45.00       41.0           -
+
+chem1        rust greedy min-flops (ph.1)      10.717    10.717    25.17    25.17        0.1           -
+chem1        cotengra Rapide                    9.060     9.060    23.17    23.17     1024.6           -
+chem1        cotengra Lourd                     9.060     9.060    23.17    23.17    10016.7           -
+chem1        cotengra pleine puissance          9.060     9.060    23.17    23.17     2393.0           -
+chem1        opt_einsum greedy                  9.969     9.969    25.58    25.58        1.9           -
+
+chem2        rust greedy min-flops (ph.1)      15.239    15.239    36.34    36.34        0.1           -
+chem2        cotengra Rapide                   12.110    12.103    33.92    33.92     1017.5           -
+chem2        cotengra Lourd                    12.103    12.103    33.92    33.92    10028.8           -
+chem2        cotengra pleine puissance         12.103    12.103    33.92    33.92     4350.2           -
+chem2        opt_einsum greedy                 15.757    15.757    37.17    37.17        3.6           -
+
+qaoa50_hold* rust greedy min-flops (ph.1)      17.763    17.763    42.00    42.00        0.9           -
+qaoa50_hold* cotengra Rapide                   11.234     8.812    31.00    23.00     4229.0           -
+qaoa50_hold* cotengra Lourd                    10.293     9.076    26.00    21.00    10301.9           -
+qaoa50_hold* cotengra pleine puissance          8.777     8.777    23.00    23.00    91922.3           -
+qaoa50_hold* opt_einsum greedy                 12.420    12.420    34.00    34.00       23.7           -
+
+syc5x6_hold* rust greedy min-flops (ph.1)      15.078    15.078    37.00    37.00        1.1           -
+syc5x6_hold* cotengra Rapide                   14.323    11.220    40.00    31.00     8430.2           -
+syc5x6_hold* cotengra Lourd                    10.962    10.157    30.00    27.00    10255.6           -
+syc5x6_hold* cotengra pleine puissance          9.816     9.816    26.00    26.00   112081.9           -
+syc5x6_hold* opt_einsum greedy                 14.163    14.163    33.00    33.00       30.3           -
+
+chem_hold*   rust greedy min-flops (ph.1)      11.969    11.969    28.34    28.34        0.2           -
+chem_hold*   cotengra Rapide                    9.694     9.694    23.75    23.75     1020.0           -
+chem_hold*   cotengra Lourd                     9.694     9.694    23.75    23.75    10018.8           -
+chem_hold*   cotengra pleine puissance          9.694     9.694    23.75    23.75     3594.8           -
+chem_hold*   opt_einsum greedy                  9.772     9.772    23.92    23.92        2.2           -
+
+Moyennes de log10(flops) par méthode (médiane des graines ; entre parenthèses, meilleur des graines)
+méthode                              entraînement (6)            holdout (3)
+rust greedy min-flops (ph.1)      14.789 (14.789) n=6    14.937 (14.937) n=3
+cotengra Rapide                   11.582 (10.332) n=6     11.750 (9.909) n=3
+cotengra Lourd                    10.836 (10.141) n=6     10.316 (9.642) n=3
+cotengra pleine puissance           9.769 (9.769) n=6      9.429 (9.429) n=3
+opt_einsum greedy                 13.119 (13.119) n=6    12.118 (12.118) n=3
+```

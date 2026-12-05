@@ -206,3 +206,24 @@ pub const CHEM_DIMS: &[usize] = &[2, 2, 3, 4, 4, 8, 16];
 /// (n tenseurs, degré moyen, hyperarêtes, indices ouverts)
 pub const CHEM1: (usize, usize, usize, usize) = (20, 4, 3, 3);
 pub const CHEM2: (usize, usize, usize, usize) = (30, 4, 4, 3);
+
+/// Holdout (PHASE2-REGLES.md) : paramètres fixés avant toute mesure, jamais utilisés pour régler.
+pub const HOLD_QAOA_N: usize = 50;
+pub const HOLD_QAOA_SEED: u64 = 5001;
+pub const HOLD_CHEM: (usize, usize, usize, usize) = (25, 4, 3, 3);
+pub const HOLD_CHEM_SEED: u64 = 7003;
+
+pub fn holdout_graphs() -> Vec<(String, Hypergraph)> {
+    vec![
+        ("qaoa50_hold".into(), qaoa(HOLD_QAOA_N, QAOA_P, HOLD_QAOA_SEED)),
+        ("syc5x6_hold".into(), sycamore(5, 6, 12)),
+        ("chem_hold".into(), chem_like(HOLD_CHEM.0, HOLD_CHEM.1, HOLD_CHEM.2, HOLD_CHEM.3, CHEM_DIMS, HOLD_CHEM_SEED)),
+    ]
+}
+
+/// Entraînement puis holdout, avec le drapeau holdout.
+pub fn all_graphs() -> Vec<(String, Hypergraph, bool)> {
+    let mut v: Vec<_> = bench_graphs().into_iter().map(|(n, g)| (n, g, false)).collect();
+    v.extend(holdout_graphs().into_iter().map(|(n, g)| (n, g, true)));
+    v
+}

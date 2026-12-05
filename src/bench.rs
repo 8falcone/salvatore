@@ -1,82 +1,255 @@
-//! Banc : tableau greedy Rust (+ lignes cotengra si `bench/cotengra_ref.json` existe).
+//! Banc : Rust (greedy phase 1 et glouton aléatoire à budget de temps, 5 graines) contre
+//! cotengra Rapide / Lourd / pleine puissance, lus dans `bench/cotengra_ref.json`.
+//! Usage : `bench [--rapide] [--train]` (réduit le banc pendant le réglage ; le banc complet
+//! n'a aucune option). Chaque arbre Rust passe le vérificateur strict avant d'être compté.
 
 use crate::cost::cost;
-use crate::generators::bench_graphs;
+use crate::generators::all_graphs;
 use crate::graph::Hypergraph;
 use crate::optimizer::greedy_ssa;
 use crate::tree::Tree;
-use std::time::Instant;
+use serde_json::json;
+use std::time::{Duration, Instant};
 
-pub struct Row {
+pub const SEEDS: [u64; 5] = [0, 1, 2, 3, 4];
+
+#[derive(Clone)]
+pub struct Stat {
     pub graph: String,
-    pub n_t: usize,
-    pub n_i: usize,
-    pub method: String,
-    pub l10: f64,
-    pub l2: f64,
-    pub ms: f64,
+    pub holdout: bool,
+    pub label: String,
+    pub l10_med: f64,
+    pub l10_best: f64,
+    pub l2_med: f64,
+    pub l2_best: f64,
+    pub ms_med: f64,
+    /// tirages par seconde (médiane des graines), méthodes à tirages seulement
+    pub draws_per_s: Option<f64>,
 }
 
-fn print_row(r: &Row) {
+fn median(v: &mut Vec<f64>) -> f64 {
+    v.sort_by(|a, b| a.total_cmp(b));
+    let n = v.len();
+    if n % 2 == 1 { v[n / 2] } else { 0.5 * (v[n / 2 - 1] + v[n / 2]) }
+}
+
+fn fmin(v: &[f64]) -> f64 {
+    v.iter().cloned().fold(f64::INFINITY, f64::min)
+}
+
+/// Une méthode à budget : (graphe, budget, graine) -> (chemin SSA, tirages, temps réel).
+type Method = fn(&Hypergraph, Duration, u64) -> (Vec<(usize, usize)>, u64, Duration);
+
+fn m_randgreedy /* version du commit A : greedy phase 1, sans budget */(g: &Hypergraph, budget: Duration, seed: u64) -> (Vec<(usize, usize)>, u64, Duration) {
+    let _ = (budget, seed);
+    let t0 = Instant::now();
+    let p = greedy_ssa(g);
+    (p, 1, t0.elapsed())
+}
+
+fn checked_cost(g: &Hypergraph, path: &[(usize, usize)], what: &str) -> (f64, f64) {
+    let tree = Tree::from_ssa(g, path).unwrap_or_else(|e| panic!("{what} : chemin invalide : {e}"));
+    tree.verify(g).unwrap_or_else(|e| panic!("{what} : arbre rejeté : {e}"));
+    let c = cost(g, &tree);
+    (c.log10_flops, c.log2_width)
+}
+
+/// Lance `method` sur 5 graines au budget donné. Renvoie la statistique et le meilleur chemin.
+fn run_method(
+    name: &str, g: &Hypergraph, hold: bool, label: &str, method: Method, budget: Duration,
+) -> (Stat, Vec<(usize, usize)>) {
+    let (mut l10, mut l2, mut ms, mut dps) = (vec![], vec![], vec![], vec![]);
+    let mut best: Option<(f64, Vec<(usize, usize)>)> = None;
+    for &seed in &SEEDS {
+        let (path, draws, el) = method(g, budget, seed);
+        let (a, b) = checked_cost(g, &path, &format!("{label} sur {name}"));
+        l10.push(a);
+        l2.push(b);
+        ms.push(el.as_secs_f64() * 1e3);
+        dps.push(draws as f64 / el.as_secs_f64());
+        if best.as_ref().is_none_or(|x| a < x.0) {
+            best = Some((a, path));
+        }
+    }
+    let st = Stat {
+        graph: name.into(),
+        holdout: hold,
+        label: label.into(),
+        l10_med: median(&mut l10.clone()),
+        l10_best: fmin(&l10),
+        l2_med: median(&mut l2.clone()),
+        l2_best: fmin(&l2),
+        ms_med: median(&mut ms),
+        draws_per_s: Some(median(&mut dps)),
+    };
+    (st, best.unwrap().1)
+}
+
+fn print_header() {
     println!(
-        "{:<12} {:>7} {:>8}  {:<26} {:>12.3} {:>10.2} {:>12.2}",
-        r.graph, r.n_t, r.n_i, r.method, r.l10, r.l2, r.ms
+        "{:<12} {:<30} {:>9} {:>9} {:>8} {:>8} {:>10} {:>11}",
+        "graphe", "méthode", "l10 méd", "l10 best", "l2 méd", "l2 best", "temps ms", "tirages/s"
     );
 }
 
-pub fn run_bench() {
+fn print_stat(s: &Stat) {
+    let d = s.draws_per_s.map(|x| format!("{x:.0}")).unwrap_or_else(|| "-".into());
     println!(
-        "{:<12} {:>7} {:>8}  {:<26} {:>12} {:>10} {:>12}",
-        "graphe", "tenseurs", "indices", "méthode", "log10(flops)", "log2(RAM)", "temps (ms)"
+        "{:<12} {:<30} {:>9.3} {:>9.3} {:>8.2} {:>8.2} {:>10.1} {:>11}",
+        if s.holdout { format!("{}*", s.graph) } else { s.graph.clone() },
+        s.label, s.l10_med, s.l10_best, s.l2_med, s.l2_best, s.ms_med, d
     );
+}
+
+pub fn run_bench(args: &[String]) {
+    let rapide_only = args.iter().any(|a| a == "--rapide");
+    let train_only = args.iter().any(|a| a == "--train");
     let refs: Option<serde_json::Value> = std::fs::read_to_string("bench/cotengra_ref.json")
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok());
+    println!("(* = holdout ; l10 = log10(flops), l2 = log2(taille du plus grand intermédiaire) ; 5 graines, médiane et meilleur)");
+    print_header();
+    let mut stats: Vec<Stat> = Vec::new();
     let mut checks: Vec<String> = Vec::new();
-    for (name, g) in bench_graphs() {
+    let mut rapide_paths = serde_json::Map::new();
+    let mut debit: Vec<(String, u64, u64, f64)> = Vec::new();
+    for (name, g, hold) in all_graphs() {
+        if train_only && hold {
+            continue;
+        }
+        let mut rows: Vec<Stat> = Vec::new();
+        // greedy de la phase 1 : déterministe, une seule exécution
         let t0 = Instant::now();
         let path = greedy_ssa(&g);
         let ms = t0.elapsed().as_secs_f64() * 1e3;
-        let tree = Tree::from_ssa(&g, &path).expect("arbre greedy");
-        tree.verify(&g).unwrap_or_else(|e| panic!("arbre greedy rejeté sur {name} : {e}"));
-        let c = cost(&g, &tree);
-        print_row(&Row {
-            graph: name.clone(),
-            n_t: g.n_tensors(),
-            n_i: g.n_indices(),
-            method: "rust greedy min-flops".into(),
-            l10: c.log10_flops,
-            l2: c.log2_width,
-            ms,
-        });
+        let (a, b) = checked_cost(&g, &path, "greedy phase 1");
+        rows.push(Stat { graph: name.clone(), holdout: hold, label: "rust greedy min-flops (ph.1)".into(),
+            l10_med: a, l10_best: a, l2_med: b, l2_best: b, ms_med: ms, draws_per_s: None });
+        let budgets: Vec<(&str, f64)> = if rapide_only { vec![("Rapide", 1.0)] } else { vec![("Rapide", 1.0), ("Lourd", 10.0)] };
+        for (bn, secs) in budgets {
+            let label = format!("rust greedy sans budget {bn}");
+            let (st, best_path) = run_method(&name, &g, hold, &label, m_randgreedy, Duration::from_secs_f64(secs), );
+            if bn == "Rapide" {
+                let (a, b) = checked_cost(&g, &best_path, "meilleur Rapide");
+                rapide_paths.insert(name.clone(), json!({"graph": name, "ssa_path": best_path, "log10_flops": a, "log2_width": b}));
+            }
+            rows.push(st);
+        }
         if let Some(v) = &refs {
-            for r in v["results"].as_array().into_iter().flatten() {
-                if r["graph"].as_str() != Some(&name) {
+            let list = |key: &str| v[key].as_array().cloned().unwrap_or_default();
+            for (mode, lab) in [("rapide", "cotengra Rapide"), ("lourd", "cotengra Lourd")] {
+                if rapide_only && mode == "lourd" {
                     continue;
                 }
-                let row = Row {
-                    graph: name.clone(),
-                    n_t: g.n_tensors(),
-                    n_i: g.n_indices(),
-                    method: r["label"].as_str().unwrap_or("cotengra").to_string(),
-                    l10: r["log10_flops"].as_f64().unwrap_or(f64::NAN),
-                    l2: r["log2_size"].as_f64().unwrap_or(f64::NAN),
-                    ms: r["time_ms"].as_f64().unwrap_or(f64::NAN),
-                };
-                print_row(&row);
-                checks.push(recheck(&g, &row, r));
+                let rs: Vec<_> = list("budget").into_iter()
+                    .filter(|r| r["graph"].as_str() == Some(&name) && r["mode"].as_str() == Some(mode)).collect();
+                if rs.is_empty() {
+                    continue;
+                }
+                let f = |k: &str| rs.iter().map(|r| r[k].as_f64().unwrap()).collect::<Vec<f64>>();
+                let (l10, l2, ms) = (f("log10_flops"), f("log2_size"), f("time_ms"));
+                for r in &rs {
+                    checks.push(recheck(&g, &format!("{name} / {lab} graine {}", r["seed"]), r));
+                }
+                rows.push(Stat { graph: name.clone(), holdout: hold, label: lab.into(),
+                    l10_med: median(&mut l10.clone()), l10_best: fmin(&l10), l2_med: median(&mut l2.clone()),
+                    l2_best: fmin(&l2), ms_med: median(&mut ms.clone()), draws_per_s: None });
+            }
+            for r in list("results").into_iter().filter(|r| r["graph"].as_str() == Some(&name)) {
+                let lab = if r["label"].as_str().unwrap_or("").starts_with("cotengra hyper") { "cotengra pleine puissance" } else { "opt_einsum greedy" };
+                if rapide_only && lab == "opt_einsum greedy" { continue; }
+                let (a, b, t) = (r["log10_flops"].as_f64().unwrap(), r["log2_size"].as_f64().unwrap(), r["time_ms"].as_f64().unwrap());
+                checks.push(recheck(&g, &format!("{name} / {lab}"), &r));
+                rows.push(Stat { graph: name.clone(), holdout: hold, label: lab.into(), l10_med: a, l10_best: a,
+                    l2_med: b, l2_best: b, ms_med: t, draws_per_s: None });
             }
         }
+        for r in &rows {
+            print_stat(r);
+        }
+        println!();
+        stats.extend(rows);
     }
+    // moyennes de log10(flops) par méthode, entraînement et holdout séparés
+    println!("Moyennes de log10(flops) par méthode (médiane des graines ; entre parenthèses, meilleur des graines)");
+    let mut labels: Vec<String> = Vec::new();
+    for s in &stats {
+        if !labels.contains(&s.label) {
+            labels.push(s.label.clone());
+        }
+    }
+    println!("{:<30} {:>22} {:>22}", "méthode", "entraînement (6)", "holdout (3)");
+    for l in &labels {
+        let fm = |h: bool| {
+            let v: Vec<&Stat> = stats.iter().filter(|s| &s.label == l && s.holdout == h).collect();
+            if v.is_empty() { "-".to_string() } else {
+                let n = v.len() as f64;
+                format!("{:.3} ({:.3}) n={}", v.iter().map(|s| s.l10_med).sum::<f64>() / n, v.iter().map(|s| s.l10_best).sum::<f64>() / n, v.len())
+            }
+        };
+        println!("{:<30} {:>22} {:>22}", l, fm(false), fm(true));
+    }
+    println!("\nDébit du multi-start Rust, budget 500 ms, graine 0 (tirages lancés / terminés sans abandon)");
+    for (n, d, c, ms) in &debit {
+        println!("  {:<12} {:>7} lancés, {:>7} terminés en {:.0} ms ({:.0} lancés/s)", n, d, c, ms, *d as f64 / (ms / 1e3));
+    }
+    verdict(&stats);
     if !checks.is_empty() {
-        println!("\nRecalcul par Rust (vérificateur + coût) de chaque arbre cotengra :");
-        for c in checks {
-            println!("  {c}");
+        let bad: Vec<&String> = checks.iter().filter(|c| !c.ends_with("OK")).collect();
+        println!("\nRecalcul par Rust (vérificateur + coût) des arbres cotengra : {} arbres, {} divergents", checks.len(), bad.len());
+        for b in bad {
+            println!("  {b}");
+        }
+    }
+    if !train_only && !rapide_only {
+        let _ = std::fs::write("bench/rust_paths/randgreedy_rapide.json", serde_json::to_string(&rapide_paths).unwrap());
+    }
+}
+
+/// Critère de record de PHASE2-REGLES.md, calculé : candidat = randgreedy Rapide (médiane des 5 graines),
+/// référence = greedy min-flops de la phase 1, sur les 6 graphes d'entraînement.
+fn verdict(stats: &[Stat]) {
+    let cand = "rust randgreedy Rapide";
+    let base = "rust greedy min-flops (ph.1)";
+    let get = |l: &str, hold: bool| -> Vec<&Stat> { stats.iter().filter(|s| s.label == l && s.holdout == hold).collect() };
+    println!("\nVERDICT (calculé) : {cand} contre {base}, au budget Rapide, médiane des 5 graines");
+    for hold in [false, true] {
+        let (c, b) = (get(cand, hold), get(base, hold));
+        if c.is_empty() || b.len() != c.len() {
+            continue;
+        }
+        let n = c.len() as f64;
+        let mean_delta = c.iter().zip(&b).map(|(x, y)| x.l10_med - y.l10_med).sum::<f64>() / n;
+        let worst_l10 = c.iter().zip(&b).map(|(x, y)| x.l10_med - y.l10_med).fold(f64::NEG_INFINITY, f64::max);
+        let worst_l2 = c.iter().zip(&b).map(|(x, y)| x.l2_med - y.l2_med).fold(f64::NEG_INFINITY, f64::max);
+        let k1 = mean_delta <= -0.05;
+        let k2 = worst_l10 <= 0.10;
+        let k3 = worst_l2 <= 1.0;
+        let nom = if hold { "holdout (information, ne règle rien)" } else { "ENTRAINEMENT" };
+        println!("  {nom} ({} graphes)", c.len());
+        println!("    1. variation moyenne de log10(flops) = {mean_delta:+.4} (exigé <= -0.05) : {}", if k1 { "OK" } else { "ECHEC" });
+        println!("    2. pire recul d'un graphe en log10(flops) = {worst_l10:+.4} (exigé <= +0.10) : {}", if k2 { "OK" } else { "ECHEC" });
+        println!("    3. pire recul de log2(RAM) = {worst_l2:+.3} bit (exigé <= +1) : {}", if k3 { "OK" } else { "ECHEC" });
+        for (x, y) in c.iter().zip(&b) {
+            println!("       {:<12} dlog10 {:+.3}  dlog2 {:+.2}", x.graph, x.l10_med - y.l10_med, x.l2_med - y.l2_med);
+        }
+        if !hold {
+            println!("  => {}", if k1 && k2 && k3 { "RECORD BATTU" } else { "RECORD NON BATTU (cycle consigné comme échec ou neutre)" });
+        } else {
+            let tr_ok = {
+                let (ct, bt) = (get(cand, false), get(base, false));
+                !ct.is_empty() && ct.iter().zip(&bt).map(|(x, y)| x.l10_med - y.l10_med).sum::<f64>() / ct.len() as f64 <= -0.05
+            };
+            if tr_ok && mean_delta > 0.0 {
+                println!("  => SIGNAL DE SUR-AJUSTEMENT : gain à l'entraînement, perte sur le holdout");
+            } else {
+                println!("  => pas de signal de sur-ajustement détecté par ce test (gain moyen holdout {mean_delta:+.4})");
+            }
         }
     }
 }
 
-fn recheck(g: &Hypergraph, row: &Row, r: &serde_json::Value) -> String {
+fn recheck(g: &Hypergraph, what: &str, r: &serde_json::Value) -> String {
     let path: Vec<(usize, usize)> = r["ssa_path"]
         .as_array()
         .map(|a| {
@@ -86,15 +259,12 @@ fn recheck(g: &Hypergraph, row: &Row, r: &serde_json::Value) -> String {
         })
         .unwrap_or_default();
     match Tree::from_ssa(g, &path).and_then(|t| t.verify(g).map(|_| t)) {
-        Err(e) => format!("{} / {} : arbre cotengra REJETE par le vérificateur : {e}", row.graph, row.method),
+        Err(e) => format!("{what} : arbre cotengra REJETE par le vérificateur : {e}"),
         Ok(t) => {
             let c = cost(g, &t);
-            let ok = (c.log10_flops - row.l10).abs() < 1e-6 && (c.log2_width - row.l2).abs() < 1e-6;
-            format!(
-                "{} / {} : rust log10={:.4} log2={:.3} contre cotengra {:.4} {:.3} : {}",
-                row.graph, row.method, c.log10_flops, c.log2_width, row.l10, row.l2,
-                if ok { "OK" } else { "DIFFERENT" }
-            )
+            let (l10, l2) = (r["log10_flops"].as_f64().unwrap(), r["log2_size"].as_f64().unwrap());
+            let ok = (c.log10_flops - l10).abs() < 1e-6 && (c.log2_width - l2).abs() < 1e-6;
+            format!("{what} : rust {:.4} {:.3} contre cotengra {:.4} {:.3} : {}", c.log10_flops, c.log2_width, l10, l2, if ok { "OK" } else { "DIFFERENT" })
         }
     }
 }
