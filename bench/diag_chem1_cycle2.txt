@@ -1,0 +1,72 @@
+paramètres du pipeline cycle 3 : Params { frac: 0.3, ntop: 8, k: 8, ram_cap: true, part: false, cap_mode: 1 }
+(* = holdout ; l10 = log10(flops), l2 = log2(taille du plus grand intermédiaire) ; 5 graines, médiane et meilleur)
+graphe       méthode                          l10 méd  l10 best   l2 méd  l2 best   temps ms   tirages/s
+chem1        rust greedy min-flops (ph.1)      10.717    10.717    25.17    25.17        0.2           -
+chem1        rust cycle3 Rapide                 9.139     9.060    23.75    23.17     1000.2       31530
+chem1        rust cycle2 Rapide (rejeu)         9.139     9.060    23.75    23.17     1000.2       32932
+chem1        rust cycle3 Lourd                  9.139     9.060    23.75    23.17    10000.2       34358
+chem1        rust cycle 2 Rapide (log)          9.060     9.060    23.17    23.17     1000.0           -
+chem1        cotengra Rapide                    9.060     9.060    23.17    23.17     1024.6           -
+chem1        cotengra Lourd                     9.060     9.060    23.17    23.17    10016.7           -
+chem1        cotengra pleine puissance          9.060     9.060    23.17    23.17     2393.0           -
+chem1        opt_einsum greedy                  9.969     9.969    25.58    25.58        1.9           -
+
+Moyennes de log10(flops) par méthode (médiane des graines ; entre parenthèses, meilleur des graines)
+méthode                                      entraînement (6)                    holdout (3)
+rust greedy min-flops (ph.1)     10.717 (10.717) l2 25.17 n=1                              -
+rust cycle3 Rapide                 9.139 (9.060) l2 23.75 n=1                              -
+rust cycle2 Rapide (rejeu)         9.139 (9.060) l2 23.75 n=1                              -
+rust cycle3 Lourd                  9.139 (9.060) l2 23.75 n=1                              -
+rust cycle 2 Rapide (log)          9.060 (9.060) l2 23.17 n=1                              -
+cotengra Rapide                    9.060 (9.060) l2 23.17 n=1                              -
+cotengra Lourd                     9.060 (9.060) l2 23.17 n=1                              -
+cotengra pleine puissance          9.060 (9.060) l2 23.17 n=1                              -
+opt_einsum greedy                  9.969 (9.969) l2 25.58 n=1                              -
+
+Gain par étape du pipeline cycle 2 (log10 flops, médiane des 5 graines) : glouton seul sur frac*budget, puis après reconfiguration
+  chem1        rust cycle3 Rapide   glouton seul 9.472 -> final 9.139 (gain -0.332)
+  chem1        rust cycle2 Rapide (rejeu) glouton seul 9.472 -> final 9.139 (gain -0.332)
+  chem1        rust cycle3 Lourd    glouton seul 9.471 -> final 9.139 (gain -0.332)
+
+VERDICT (calculé) : rust cycle3 Rapide contre rust cycle 2 Rapide (log), au budget Rapide, médiane des 5 graines
+  ENTRAINEMENT (1 graphes)
+    1. variation moyenne de log10(flops) = +0.0791 (exigé <= -0.05) : ECHEC
+    2. pire recul d'un graphe en log10(flops) = +0.0791 (exigé <= +0.10) : OK
+    3. pire recul de log2(RAM) = +0.585 bit (exigé <= +1) : OK
+       chem1        dlog10 +0.079  dlog2 +0.58
+  => RECORD NON BATTU (cycle consigné comme échec ou neutre)
+
+(information : même verdict contre le rejeu du cycle 2 dans cette session)
+
+VERDICT (calculé) : rust cycle3 Rapide contre rust cycle2 Rapide (rejeu), au budget Rapide, médiane des 5 graines
+  ENTRAINEMENT (1 graphes)
+    1. variation moyenne de log10(flops) = +0.0000 (exigé <= -0.05) : ECHEC
+    2. pire recul d'un graphe en log10(flops) = +0.0000 (exigé <= +0.10) : OK
+    3. pire recul de log2(RAM) = +0.000 bit (exigé <= +1) : OK
+       chem1        dlog10 +0.000  dlog2 +0.00
+  => RECORD NON BATTU (cycle consigné comme échec ou neutre)
+
+DIAGNOSTIC du pipeline (par graphe et budget, sur 5 graines) : part des meilleurs arbres finaux issus de la partition, squelette seul, largeur, sous-arbres ignorés (> 128 indices) sur essais de nœud
+  chem1        rust cycle3 Rapide           final-partition 0/5  squelette-partition 0/5  skel l10 glouton 9.472 partition inf  largeur0 24.75 -> finale 23.75  nb squelettes g 95 p 0  ignores128 0/534602 essais
+      graine 0 : largeur0 24.75 finale 23.75 final l10 9.139 final-partition false skel l10 g 9.471 p inf ignores128 0/114457
+      graine 1 : largeur0 24.75 finale 23.17 final l10 9.060 final-partition false skel l10 g 9.472 p inf ignores128 0/102919
+      graine 2 : largeur0 24.75 finale 23.75 final l10 9.139 final-partition false skel l10 g 9.474 p inf ignores128 0/105776
+      graine 3 : largeur0 24.75 finale 23.17 final l10 9.060 final-partition false skel l10 g 9.473 p inf ignores128 0/102206
+      graine 4 : largeur0 23.75 finale 23.75 final l10 9.139 final-partition false skel l10 g 9.390 p inf ignores128 0/109244
+  chem1        rust cycle2 Rapide (rejeu)   final-partition 0/5  squelette-partition 0/5  skel l10 glouton 9.472 partition inf  largeur0 24.75 -> finale 23.75  nb squelettes g 97 p 0  ignores128 0/597660 essais
+      graine 0 : largeur0 24.75 finale 23.75 final l10 9.139 final-partition false skel l10 g 9.471 p inf ignores128 0/100490
+      graine 1 : largeur0 24.75 finale 23.17 final l10 9.060 final-partition false skel l10 g 9.472 p inf ignores128 0/121343
+      graine 2 : largeur0 24.75 finale 23.75 final l10 9.139 final-partition false skel l10 g 9.474 p inf ignores128 0/120697
+      graine 3 : largeur0 24.75 finale 23.17 final l10 9.060 final-partition false skel l10 g 9.473 p inf ignores128 0/121991
+      graine 4 : largeur0 23.75 finale 23.75 final l10 9.139 final-partition false skel l10 g 9.390 p inf ignores128 0/133139
+  chem1        rust cycle3 Lourd            final-partition 0/5  squelette-partition 0/5  skel l10 glouton 9.471 partition inf  largeur0 24.75 -> finale 23.75  nb squelettes g 111 p 0  ignores128 0/5696691 essais
+      graine 0 : largeur0 24.75 finale 23.17 final l10 9.060 final-partition false skel l10 g 9.471 p inf ignores128 0/1174859
+      graine 1 : largeur0 24.75 finale 23.75 final l10 9.139 final-partition false skel l10 g 9.471 p inf ignores128 0/1222283
+      graine 2 : largeur0 24.75 finale 23.17 final l10 9.060 final-partition false skel l10 g 9.471 p inf ignores128 0/1206476
+      graine 3 : largeur0 23.75 finale 23.75 final l10 9.139 final-partition false skel l10 g 9.374 p inf ignores128 0/1040739
+      graine 4 : largeur0 23.75 finale 23.75 final l10 9.139 final-partition false skel l10 g 9.390 p inf ignores128 0/1052334
+  TOTAL rust cycle2 Rapide (rejeu) entrainement : meilleur arbre final issu de la partition 0/5 (0 %), glouton 5/5 ; meilleur squelette issu de la partition 0/5 ; sous-arbres ignorés pour > 128 indices : 0 sur 597660 essais de nœud
+  TOTAL rust cycle3 Lourd entrainement : meilleur arbre final issu de la partition 0/5 (0 %), glouton 5/5 ; meilleur squelette issu de la partition 0/5 ; sous-arbres ignorés pour > 128 indices : 0 sur 5696691 essais de nœud
+  TOTAL rust cycle3 Rapide entrainement : meilleur arbre final issu de la partition 0/5 (0 %), glouton 5/5 ; meilleur squelette issu de la partition 0/5 ; sous-arbres ignorés pour > 128 indices : 0 sur 534602 essais de nœud
+
+Recalcul par Rust (vérificateur + coût) des arbres cotengra : 12 arbres, 0 divergents
