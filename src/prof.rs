@@ -28,7 +28,7 @@ counters!(
     // sous-parties de la bisection : coarsening, partition initiale, raffinement FM par niveau ; construction du sous-graphe
     COARSEN_NS, INIT_NS, REFINE_NS, SUBG_NS,
     // reconfiguration (appels de `reconfigure`), essais de nœud (`try_node`), plans DP calculés, nœuds remplacés
-    RECONF_NS, TRIED, DP_NS, DP_N, IMPROVED,
+    RECONF_NS, TRIED, DP_NS, DP_N, IMPROVED, MEMO_HIT,
     // sous-arbres ignorés (plus de 128 indices distincts)
     SKIPPED_128,
     // recuit : temps, coups, coups acceptés

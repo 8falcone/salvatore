@@ -78,6 +78,9 @@ pub struct Work {
     frontier: Vec<usize>,
     internal: Vec<usize>,
     pool: Vec<usize>,
+    /// mémo des coûts de DP : clé 128 bits de la fenêtre (indices des feuilles, sortie, plafond) -> coût optimal
+    memo: std::collections::HashMap<(u64, u64), f64>,
+    pub use_memo: bool,
 }
 
 /// Tente la reconfiguration du sous-arbre de `v` avec `k` feuilles. Vrai si le sous-arbre a été remplacé.
@@ -120,6 +123,34 @@ pub fn try_node_w(g: &Hypergraph, tb: &Tabs, w: &mut Work, t: &mut Tree, v: usiz
     }
     let old: f64 = w.internal.iter().map(|&x| node_cost_t(tb, t, x)).sum();
     let tdp = std::time::Instant::now();
+    let mut key = (0u64, 0u64);
+    if w.use_memo {
+        let (mut h1, mut h2) = (0xcbf29ce484222325u64, 0x9E3779B97F4A7C15u64);
+        let mut feed = |x: u64| {
+            h1 = (h1 ^ x).wrapping_mul(0x100000001b3);
+            h2 = (h2.rotate_left(23) ^ x).wrapping_mul(0xC2B2AE3D27D4EB4F);
+        };
+        for &x in &w.frontier {
+            feed(t.nodes[x].inds.len() as u64 | 1 << 40);
+            for &i in &t.nodes[x].inds {
+                feed(i as u64);
+            }
+        }
+        feed(2 << 40);
+        for &i in &t.nodes[v].inds {
+            feed(i as u64);
+        }
+        feed(max_size.to_bits());
+        key = (h1, h2);
+        if let Some(&c) = w.memo.get(&key) {
+            // un coût en cache fini et non meilleur que l'ancien, hors réparation : l'essai échouerait pareil
+            let violated = max_size.is_finite() && w.internal.iter().any(|&x| 2f64.powf(log2_size_t(tb, t, x)) > max_size * (1.0 + 1e-9));
+            if !c.is_finite() || !(violated || c < old * (1.0 - 1e-12)) {
+                crate::prof::add(&crate::prof::MEMO_HIT, 1);
+                return false;
+            }
+        }
+    }
     let ok = {
         let mut refs: [&[usize]; 16] = [&[]; 16];
         let nf = w.frontier.len();
@@ -138,6 +169,12 @@ pub fn try_node_w(g: &Hypergraph, tb: &Tabs, w: &mut Work, t: &mut Tree, v: usiz
         return false;
     }
     let plan = &w.dp.plan;
+    if w.use_memo {
+        if w.memo.len() > 1 << 17 {
+            w.memo.clear();
+        }
+        w.memo.insert(key, plan.cost);
+    }
     // Cycle 4 : si la fenêtre contient un intermédiaire au-dessus du plafond, tout plan qui le respecte est
     // accepté même plus cher (réparation de largeur) ; sinon, remplacement seulement si le coût baisse.
     let violated = max_size.is_finite() && w.internal.iter().any(|&x| 2f64.powf(log2_size_t(tb, t, x)) > max_size * (1.0 + 1e-9));
@@ -169,7 +206,7 @@ fn reconfigure_inner(
 ) -> ReconfStats {
     let mut st = ReconfStats::default();
     let tb = Tabs::new(g);
-    let mut work = Work::default();
+    let mut work = Work { use_memo: true, ..Work::default() };
     let mut random_left = extra_random_passes.saturating_sub(1);
     let late = |d: &Option<Instant>| d.is_some_and(|d| Instant::now() >= d);
     loop {

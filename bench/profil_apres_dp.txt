@@ -1,0 +1,74 @@
+PROFIL du pipeline réel, budget 1 s, 3 graines, 8 fils, plafond cotengra
+débits : par seconde de mur (tous fils) ; entre crochets, par seconde-fil passée dans l'étape
+qaoa40_p2
+  glouton   tirages terminés 438 abandonnés 0         146 [       679] /s   part   2.7 %
+  partition squelettes 433         144 [        61] /s   part  29.8 %
+     dont bisections 13008        4329 [      2502] /s   part  21.6 %   groupes 13441        4473 [     11264] /s   part   5.0 %
+       bisection : coarsening   1.8 %  init  16.9 %  FM par niveau   2.5 %  sous-graphes   1.5 %
+  reconf    essais de nœud 570119 (remplacés 2689)      189713 [     54154] /s   part  43.8 %   dont DP 399825 plans  40.4 %
+  recuit    coups 6585088 (acceptés 4189946)     2191257 [   1937208] /s   part  14.1 %
+  total étapes  90.4 % du temps-fil, reste (cost, tri, verrous, attente)   9.6 %, ignorés>128 0
+qaoa60_p2
+  glouton   tirages terminés 285 abandonnés 0          95 [       391] /s   part   3.0 %
+  partition squelettes 279          93 [        37] /s   part  31.0 %
+     dont bisections 13073        4353 [      2377] /s   part  22.9 %   groupes 13352        4446 [     11414] /s   part   4.9 %
+       bisection : coarsening   2.1 %  init  17.4 %  FM par niveau   2.8 %  sous-graphes   1.8 %
+  reconf    essais de nœud 445615 (remplacés 6792)      148376 [     52410] /s   part  35.4 %   dont DP 309101 plans  32.5 %
+  recuit    coups 4955648 (acceptés 3244538)     1650077 [   1685437] /s   part  12.2 %
+  total étapes  81.7 % du temps-fil, reste (cost, tri, verrous, attente)  18.3 %, ignorés>128 0
+syc5x5_d12
+  glouton   tirages terminés 317 abandonnés 0         106 [       483] /s   part   2.7 %
+  partition squelettes 316         105 [        43] /s   part  30.9 %
+     dont bisections 15292        5094 [      2889] /s   part  22.0 %   groupes 15608        5199 [     11949] /s   part   5.4 %
+       bisection : coarsening   2.2 %  init  16.7 %  FM par niveau   2.6 %  sous-graphes   1.8 %
+  reconf    essais de nœud 487139 (remplacés 3540)      162271 [     52721] /s   part  38.5 %   dont DP 341723 plans  35.8 %
+  recuit    coups 5942016 (acceptés 3900228)     1979342 [   1840732] /s   part  13.4 %
+  total étapes  85.5 % du temps-fil, reste (cost, tri, verrous, attente)  14.5 %, ignorés>128 0
+syc6x6_d12
+  glouton   tirages terminés 237 abandonnés 0          79 [       336] /s   part   2.9 %
+  partition squelettes 229          76 [        29] /s   part  32.3 %
+     dont bisections 15925        5303 [      2845] /s   part  23.3 %   groupes 16154        5380 [     12101] /s   part   5.6 %
+       bisection : coarsening   2.6 %  init  16.9 %  FM par niveau   3.1 %  sous-graphes   1.9 %
+  reconf    essais de nœud 484175 (remplacés 8427)      161244 [     57398] /s   part  35.1 %   dont DP 341505 plans  32.6 %
+  recuit    coups 4697856 (acceptés 3171595)     1564516 [   1811336] /s   part  10.8 %
+  total étapes  81.2 % du temps-fil, reste (cost, tri, verrous, attente)  18.8 %, ignorés>128 0
+chem1
+  glouton   tirages terminés 9809 abandonnés 813        3539 [      8518] /s   part   5.2 %
+  partition squelettes 10616        3537 [      1792] /s   part  24.7 %
+     dont bisections 9386        3127 [      4861] /s   part   8.0 %   groupes 20002        6665 [      5793] /s   part  14.4 %
+       bisection : coarsening   0.2 %  init   7.8 %  FM par niveau   0.0 %  sous-graphes   0.6 %
+  reconf    essais de nœud 959299 (remplacés 339)      319644 [     91935] /s   part  43.5 %   dont DP 656516 plans  37.9 %
+  recuit    coups 10865408 (acceptés 2933510)     3620414 [   2397736] /s   part  18.9 %
+  total étapes  92.2 % du temps-fil, reste (cost, tri, verrous, attente)   7.8 %, ignorés>128 0
+chem2
+  glouton   tirages terminés 292 abandonnés 4394        1562 [      6049] /s   part   3.2 %
+  partition squelettes 4679        1559 [       732] /s   part  26.6 %
+     dont bisections 9075        3024 [      2530] /s   part  14.9 %   groupes 13754        4584 [      5940] /s   part   9.6 %
+       bisection : coarsening   0.2 %  init  14.6 %  FM par niveau   0.0 %  sous-graphes   0.7 %
+  reconf    essais de nœud 637454 (remplacés 1657)      212442 [     54909] /s   part  48.4 %   dont DP 482773 plans  43.3 %
+  recuit    coups 7938816 (acceptés 3705470)     2645737 [   1581916] /s   part  20.9 %
+  total étapes  99.1 % du temps-fil, reste (cost, tri, verrous, attente)   0.9 %, ignorés>128 0
+qaoa50_hold
+  glouton   tirages terminés 366 abandonnés 0         122 [       543] /s   part   2.8 %
+  partition squelettes 358         119 [        49] /s   part  30.4 %
+     dont bisections 13438        4474 [      2513] /s   part  22.3 %   groupes 13796        4593 [     11523] /s   part   5.0 %
+       bisection : coarsening   1.9 %  init  17.1 %  FM par niveau   2.7 %  sous-graphes   1.6 %
+  reconf    essais de nœud 517915 (remplacés 6286)      172429 [     55217] /s   part  39.0 %   dont DP 362825 plans  36.2 %
+  recuit    coups 6065152 (acceptés 3938829)     2019270 [   1822488] /s   part  13.8 %
+  total étapes  86.1 % du temps-fil, reste (cost, tri, verrous, attente)  13.9 %, ignorés>128 0
+syc5x6_hold
+  glouton   tirages terminés 263 abandonnés 0          88 [       351] /s   part   3.1 %
+  partition squelettes 255          85 [        33] /s   part  32.2 %
+     dont bisections 15054        5012 [      2732] /s   part  22.9 %   groupes 15309        5097 [     11380] /s   part   5.6 %
+       bisection : coarsening   2.4 %  init  17.1 %  FM par niveau   2.8 %  sous-graphes   2.0 %
+  reconf    essais de nœud 435302 (remplacés 8327)      144926 [     48721] /s   part  37.2 %   dont DP 306224 plans  34.5 %
+  recuit    coups 4288768 (acceptés 2847409)     1427870 [   1688499] /s   part  10.6 %
+  total étapes  83.1 % du temps-fil, reste (cost, tri, verrous, attente)  16.9 %, ignorés>128 0
+chem_hold
+  glouton   tirages terminés 657 abandonnés 5617        2091 [      7823] /s   part   3.3 %
+  partition squelettes 6270        2089 [       977] /s   part  26.7 %
+     dont bisections 8506        2835 [      2681] /s   part  13.2 %   groupes 14776        4924 [      5400] /s   part  11.4 %
+       bisection : coarsening   0.2 %  init  12.9 %  FM par niveau   0.0 %  sous-graphes   0.7 %
+  reconf    essais de nœud 1254409 (remplacés 328)      418029 [    108310] /s   part  48.2 %   dont DP 836398 plans  40.6 %
+  recuit    coups 11022080 (acceptés 3973775)     3673084 [   2215846] /s   part  20.7 %
+  total étapes  99.0 % du temps-fil, reste (cost, tri, verrous, attente)   1.0 %, ignorés>128 0

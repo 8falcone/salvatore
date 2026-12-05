@@ -170,7 +170,7 @@ pub fn run_profile(args: &[String]) {
         println!("  partition squelettes {}  {} /s   part {:5.1} %", d.PART_N, rate(d.PART_N, d.PART_NS), pct(d.PART_NS));
         println!("     dont bisections {}  {} /s   part {:5.1} %   groupes {}  {} /s   part {:5.1} %", d.BISECT_N, rate(d.BISECT_N, d.BISECT_NS), pct(d.BISECT_NS), d.GROUP_N, rate(d.GROUP_N, d.GROUP_NS), pct(d.GROUP_NS));
         println!("       bisection : coarsening {:5.1} %  init {:5.1} %  FM par niveau {:5.1} %  sous-graphes {:5.1} %", pct(d.COARSEN_NS), pct(d.INIT_NS), pct(d.REFINE_NS), pct(d.SUBG_NS));
-        println!("  reconf    essais de nœud {} (remplacés {})  {} /s   part {:5.1} %   dont DP {} plans {:5.1} %", d.TRIED, d.IMPROVED, rate(d.TRIED, d.RECONF_NS), pct(d.RECONF_NS), d.DP_N, pct(d.DP_NS));
+        println!("  reconf    essais de nœud {} (remplacés {})  {} /s   part {:5.1} %   dont DP {} plans {:5.1} %  mémo {} ", d.TRIED, d.IMPROVED, rate(d.TRIED, d.RECONF_NS), pct(d.RECONF_NS), d.DP_N, pct(d.DP_NS), d.MEMO_HIT);
         println!("  recuit    coups {} (acceptés {})  {} /s   part {:5.1} %", d.SA_MOVES, d.SA_ACCEPTED, rate(d.SA_MOVES, d.ANNEAL_NS), pct(d.ANNEAL_NS));
         let tot = d.GREEDY_NS + d.PART_NS + d.RECONF_NS + d.ANNEAL_NS;
         println!("  total étapes {:5.1} % du temps-fil, reste (cost, tri, verrous, attente) {:5.1} %, ignorés>128 {}", pct(tot), 100.0 - pct(tot), d.SKIPPED_128);
