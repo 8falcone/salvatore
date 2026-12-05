@@ -350,11 +350,20 @@ pub fn balance_bound(w: i64, eps: f64) -> i64 {
 
 /// Bisection multi-niveaux de `hg0` (au moins 2 sommets).
 pub fn bisect(hg0: &HG, eps: f64, rng: &mut SplitMix) -> Bisection {
+    let t_in = std::time::Instant::now();
+    let r = bisect_inner(hg0, eps, rng);
+    crate::prof::add(&crate::prof::BISECT_NS, crate::prof::since_ns(t_in));
+    crate::prof::add(&crate::prof::BISECT_N, 1);
+    r
+}
+
+fn bisect_inner(hg0: &HG, eps: f64, rng: &mut SplitMix) -> Bisection {
     let nv0 = hg0.nv();
     assert!(nv0 >= 2);
     let w = hg0.total();
     let bound_fine = balance_bound(w, eps);
     let maxvw0 = ((w + 19) / 20).max(2);
+    let t_c = std::time::Instant::now();
     let mut levels: Vec<HG> = vec![hg0.clone()];
     let mut maps: Vec<Vec<u32>> = Vec::new();
     while levels.last().unwrap().nv() > 40 {
@@ -366,6 +375,8 @@ pub fn bisect(hg0: &HG, eps: f64, rng: &mut SplitMix) -> Bisection {
             None => break,
         }
     }
+    crate::prof::add(&crate::prof::COARSEN_NS, crate::prof::since_ns(t_c));
+    let t_i = std::time::Instant::now();
     let lmax = |l: usize| -> i64 { levels[l].vw.iter().cloned().max().unwrap() };
     let bound_at = |l: usize| if l == 0 { bound_fine } else { bound_fine + lmax(l) - 1 };
     let top = levels.len() - 1;
@@ -390,6 +401,8 @@ pub fn bisect(hg0: &HG, eps: f64, rng: &mut SplitMix) -> Bisection {
             (cut_cost(hg, &s), s)
         }
     };
+    crate::prof::add(&crate::prof::INIT_NS, crate::prof::since_ns(t_i));
+    let t_r = std::time::Instant::now();
     for l in (0..top).rev() {
         let m = &maps[l];
         let proj: Vec<u8> = (0..levels[l].nv()).map(|v| side[m[v] as usize]).collect();
@@ -400,6 +413,7 @@ pub fn bisect(hg0: &HG, eps: f64, rng: &mut SplitMix) -> Bisection {
         fm(&mut st, b, &mut cut, rng);
         side = st.side;
     }
+    crate::prof::add(&crate::prof::REFINE_NS, crate::prof::since_ns(t_r));
     Bisection { side, cut_fm: cut }
 }
 
@@ -442,6 +456,15 @@ impl Builder<'_> {
         if m == 2 {
             return self.push(subset[0], subset[1]);
         }
+        let t_in = std::time::Instant::now();
+        let r = self.group_inner(subset);
+        crate::prof::add(&crate::prof::GROUP_NS, crate::prof::since_ns(t_in));
+        crate::prof::add(&crate::prof::GROUP_N, 1);
+        r
+    }
+
+    fn group_inner(&mut self, subset: &[usize]) -> usize {
+        let m = subset.len();
         let mut idx: Vec<usize> = subset.iter().flat_map(|&t| self.g.inputs[t].iter().cloned()).collect();
         idx.sort_unstable();
         let mut loc_cnt: Vec<usize> = Vec::new();
@@ -487,7 +510,9 @@ impl Builder<'_> {
         if subset.len() <= self.p.cutoff.max(2) {
             return self.group(&subset);
         }
+        let t_s = std::time::Instant::now();
         let hg = subgraph(self.g, &subset);
+        crate::prof::add(&crate::prof::SUBG_NS, crate::prof::since_ns(t_s));
         let b = bisect(&hg, self.p.eps, &mut self.rng);
         let (mut a, mut c) = (Vec::new(), Vec::new());
         for (v, &s) in b.side.iter().enumerate() {

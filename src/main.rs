@@ -5,6 +5,8 @@ mod dp;
 mod randgreedy;
 mod reconf;
 mod partition;
+mod prof;
+mod profile;
 mod pipeline;
 mod cost;
 mod dense;
@@ -58,6 +60,9 @@ fn main() {
         Some("export") => export(args.get(2).map(|s| s.as_str()).unwrap_or("bench/graphs")),
         Some("bench") => bench::run_bench(&args[2..]),
         Some("solve") => solve(&args[2..]),
+        Some("profile") => profile::run_profile(&args[2..]),
+        Some("micro") => profile::run_micro(&args[2..]),
+        Some("golden") => profile::run_golden(),
         _ => eprintln!("usage : tensor-opt export <dossier> | bench [--rapide] [--train] ... | solve <graphe.json> [--budget S] [--seed N] [--max-width W]"),
     }
 }

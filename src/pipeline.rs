@@ -133,8 +133,7 @@ pub fn refine(g: &Hypergraph, t: &mut Tree, cap_bits: f64, p: &Params, deadline:
 
 pub fn pipeline(g: &Hypergraph, budget: Duration, seed: u64, p: &Params) -> PipeResult {
     let t0 = Instant::now();
-    crate::dp::SKIPPED_128.store(0, Ordering::Relaxed);
-    crate::dp::TRIED_NODES.store(0, Ordering::Relaxed);
+    let snap0 = crate::prof::snap();
     let n = g.n_tensors();
     let prep = Prep::new(g);
     let waves = ((budget.as_secs_f64() / p.wave_len).round() as usize).max(1);
@@ -173,18 +172,28 @@ pub fn pipeline(g: &Hypergraph, budget: Duration, seed: u64, p: &Params) -> Pipe
                         let gi = off + if p.part { idx / 2 } else { idx };
                         let (alpha, temp, mut rng) = draw_params(seed, gi);
                         let bound = f64::from_bits(bound_bits.load(Ordering::Relaxed));
-                        match greedy_draw(&prep, alpha, temp, &mut rng, bound) {
-                            Some(d) => {
+                        let t_in = Instant::now();
+                        let gd = greedy_draw(&prep, alpha, temp, &mut rng, bound);
+                        let gd = gd.map(|d| {
+                            let width = cost(g, &Tree::from_ssa(g, &d.path).unwrap()).log2_width;
+                            (d, width)
+                        });
+                        crate::prof::add(&crate::prof::GREEDY_NS, crate::prof::since_ns(t_in));
+                        crate::prof::add(if gd.is_some() { &crate::prof::GREEDY_DONE } else { &crate::prof::GREEDY_ABORT }, 1);
+                        match gd {
+                            Some((d, width)) => {
                                 cnt_g.fetch_add(1, Ordering::Relaxed);
-                                let width = cost(g, &Tree::from_ssa(g, &d.path).unwrap()).log2_width;
                                 Skel { path: d.path, flops: d.flops, width, part: false }
                             }
                             None => continue,
                         }
                     } else {
                         let (pp, rng) = part_params(seed, off + idx / 2);
+                        let t_in = Instant::now();
                         let path = partition_path(g, pp, rng);
                         let c = cost(g, &Tree::from_ssa(g, &path).expect("squelette de partition"));
+                        crate::prof::add(&crate::prof::PART_NS, crate::prof::since_ns(t_in));
+                        crate::prof::add(&crate::prof::PART_N, 1);
                         cnt_p.fetch_add(1, Ordering::Relaxed);
                         Skel { path, flops: c.flops, width: c.log2_width, part: true }
                     };
@@ -298,8 +307,8 @@ pub fn pipeline(g: &Hypergraph, budget: Duration, seed: u64, p: &Params) -> Pipe
         final_l10: flops.log10(),
         n_skel_greedy: tot_g,
         n_skel_part: tot_p,
-        skipped_128: crate::dp::SKIPPED_128.load(Ordering::Relaxed),
-        tried_nodes: crate::dp::TRIED_NODES.load(Ordering::Relaxed),
+        skipped_128: crate::prof::snap().since(&snap0).SKIPPED_128,
+        tried_nodes: crate::prof::snap().since(&snap0).TRIED,
         waves,
         best_wave: bw,
         sa_moves,

@@ -37,6 +37,27 @@ fn union_sorted(a: &[usize], b: &[usize]) -> Vec<usize> {
     v
 }
 
+/// Produit des dimensions de l'union de deux listes triées d'indices, sans allocation (même ordre de
+/// multiplication que `Tree::child_union` suivi d'un produit).
+pub fn union_prod(dimf: &[f64], a: &[usize], b: &[usize]) -> f64 {
+    let (mut i, mut j) = (0, 0);
+    let mut p = 1.0f64;
+    while i < a.len() || j < b.len() {
+        if j == b.len() || (i < a.len() && a[i] < b[j]) {
+            p *= dimf[a[i]];
+            i += 1;
+        } else if i == a.len() || b[j] < a[i] {
+            p *= dimf[b[j]];
+            j += 1;
+        } else {
+            p *= dimf[a[i]];
+            i += 1;
+            j += 1;
+        }
+    }
+    p
+}
+
 impl Tree {
     /// Construit l'arbre depuis un chemin SSA : les feuilles sont 0..n, la k-ième
     /// contraction crée l'id n+k. Le chemin doit consommer tous les tenseurs.

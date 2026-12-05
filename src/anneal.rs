@@ -60,9 +60,9 @@ fn union_prod(dimf: &[f64], a: &[usize], b: &[usize]) -> f64 {
 }
 
 /// (ind(a) U ind(y)) INTER (ind(x) U ind(p)), trié.
-fn new_inds(a: &[usize], y: &[usize], x: &[usize], p: &[usize]) -> Vec<usize> {
+fn new_inds(a: &[usize], y: &[usize], x: &[usize], p: &[usize], out: &mut Vec<usize>) {
     let (mut i, mut j) = (0, 0);
-    let mut out = Vec::with_capacity(a.len() + y.len());
+    out.clear();
     let keep = |e: usize| x.binary_search(&e).is_ok() || p.binary_search(&e).is_ok();
     while i < a.len() || j < y.len() {
         let e;
@@ -81,13 +81,21 @@ fn new_inds(a: &[usize], y: &[usize], x: &[usize], p: &[usize]) -> Vec<usize> {
             out.push(e);
         }
     }
-    out
 }
 
 /// Recuit l'arbre sur place. `max_width` : log2 de la taille maximale d'un intermédiaire (INFINITY =
 /// aucune contrainte). Le départ doit déjà respecter `max_width` pour que l'arrivée le respecte
 /// (un départ plus large est toléré, on ne crée seulement jamais d'intermédiaire plus large).
 pub fn anneal(g: &Hypergraph, t: &mut Tree, max_width: f64, p: &SaParams, stop: Stop, rng: &mut SplitMix) -> SaStats {
+    let t_in = Instant::now();
+    let st = anneal_inner(g, t, max_width, p, stop, rng);
+    crate::prof::add(&crate::prof::ANNEAL_NS, crate::prof::since_ns(t_in));
+    crate::prof::add(&crate::prof::SA_MOVES, st.moves);
+    crate::prof::add(&crate::prof::SA_ACCEPTED, st.accepted);
+    st
+}
+
+fn anneal_inner(g: &Hypergraph, t: &mut Tree, max_width: f64, p: &SaParams, stop: Stop, rng: &mut SplitMix) -> SaStats {
     let dimf: Vec<f64> = g.dims.iter().map(|&d| d as f64).collect();
     let ld: Vec<f64> = dimf.iter().map(|d| d.log2()).collect();
     let ints: Vec<usize> = (0..t.nodes.len()).filter(|&v| t.nodes[v].leaf.is_none()).collect();
@@ -95,8 +103,16 @@ pub fn anneal(g: &Hypergraph, t: &mut Tree, max_width: f64, p: &SaParams, stop: 
     let mut total: f64 = ints.iter().map(|&v| union_prod(&dimf, &t.nodes[t.nodes[v].left.unwrap()].inds, &t.nodes[t.nodes[v].right.unwrap()].inds)).sum();
     st.start_flops = total;
     let mut best_total = total;
-    let mut best_nodes: Option<Vec<Node>> = None;
+    // copie du meilleur arbre vu, tampon réutilisé (`clone_from` ne réalloue pas les listes d'indices)
+    let mut best_nodes: Vec<Node> = Vec::new();
+    let mut best_saved = false;
     let mut cur_is_best_unsaved = true;
+    let mut ni: Vec<usize> = Vec::new();
+    // coût de chaque nœud interne (produit des dimensions de l'union des enfants), tenu à jour aux coups acceptés
+    let mut cst: Vec<f64> = vec![0.0; t.nodes.len()];
+    for &v in &ints {
+        cst[v] = union_prod(&dimf, &t.nodes[t.nodes[v].left.unwrap()].inds, &t.nodes[t.nodes[v].right.unwrap()].inds);
+    }
     let mut s = 0.0f64;
     let mut temp = p.t0;
     let tmax_bits = max_width + 1e-9;
@@ -139,14 +155,15 @@ pub fn anneal(g: &Hypergraph, t: &mut Tree, max_width: f64, p: &SaParams, stop: 
         let (c, d) = (t.nodes[b].left.unwrap(), t.nodes[b].right.unwrap());
         let (x, y) = if rng.next_u64() & 1 == 0 { (c, d) } else { (d, c) };
         // x remonte en enfant de p, nouveau b = (a, y)
-        let ni = new_inds(&t.nodes[a].inds, &t.nodes[y].inds, &t.nodes[x].inds, &t.nodes[pv].inds);
+        new_inds(&t.nodes[a].inds, &t.nodes[y].inds, &t.nodes[x].inds, &t.nodes[pv].inds, &mut ni);
         let w: f64 = ni.iter().map(|&i| ld[i]).sum();
         if w > tmax_bits {
             st.rejected_width += 1;
             continue;
         }
-        let old = union_prod(&dimf, &t.nodes[a].inds, &t.nodes[b].inds) + union_prod(&dimf, &t.nodes[c].inds, &t.nodes[d].inds);
-        let new = union_prod(&dimf, &t.nodes[a].inds, &t.nodes[y].inds) + union_prod(&dimf, &t.nodes[x].inds, &ni);
+        let old = cst[pv] + cst[b];
+        let (c_b, c_p) = (union_prod(&dimf, &t.nodes[a].inds, &t.nodes[y].inds), union_prod(&dimf, &t.nodes[x].inds, &ni));
+        let new = c_b + c_p;
         let delta = new - old;
         let accept = if delta <= 0.0 {
             true
@@ -158,26 +175,27 @@ pub fn anneal(g: &Hypergraph, t: &mut Tree, max_width: f64, p: &SaParams, stop: 
             continue;
         }
         if delta > 0.0 && cur_is_best_unsaved {
-            best_nodes = Some(t.nodes.clone());
+            best_nodes.clone_from(&t.nodes);
+            best_saved = true;
             cur_is_best_unsaved = false;
         }
         t.nodes[pv].left = Some(x);
         t.nodes[pv].right = Some(b);
         t.nodes[b].left = Some(a);
         t.nodes[b].right = Some(y);
-        t.nodes[b].inds = ni;
+        std::mem::swap(&mut t.nodes[b].inds, &mut ni);
+        cst[b] = c_b;
+        cst[pv] = c_p;
         total += delta;
         st.accepted += 1;
         if total < best_total * (1.0 - 1e-12) {
             best_total = total;
             cur_is_best_unsaved = true;
-            best_nodes = None;
+            best_saved = false;
         }
     }
-    if !cur_is_best_unsaved {
-        if let Some(bn) = best_nodes {
-            t.nodes = bn;
-        }
+    if !cur_is_best_unsaved && best_saved {
+        std::mem::swap(&mut t.nodes, &mut best_nodes);
     }
     st.best_flops = best_total;
     st

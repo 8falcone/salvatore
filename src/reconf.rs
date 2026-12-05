@@ -11,7 +11,7 @@
 //! L'objectif est le coût en flops ; la largeur (RAM) n'est contrôlée que par le plafond optionnel
 //! `max_size` (taille maximale d'un intermédiaire, INFINITY = aucun) : mode RAM du pipeline.
 
-use crate::dp::{optimal_sub_cap, SubPlan};
+use crate::dp::SubPlan;
 use crate::graph::Hypergraph;
 use crate::randgreedy::SplitMix;
 use crate::tree::Tree;
@@ -29,8 +29,28 @@ fn node_cost(g: &Hypergraph, t: &Tree, v: usize) -> f64 {
     t.child_union(v).iter().map(|&i| g.dims[i] as f64).product()
 }
 
-fn log2_size(g: &Hypergraph, t: &Tree, v: usize) -> f64 {
-    t.nodes[v].inds.iter().map(|&i| (g.dims[i] as f64).log2()).sum()
+/// Tables précalculées pour une série d'essais : dimensions en flottants et log2 des dimensions (mêmes valeurs
+/// que `(g.dims[i] as f64).log2()` recalculées à chaque appel, donc mêmes sommes).
+pub struct Tabs {
+    pub dimf: Vec<f64>,
+    pub ld: Vec<f64>,
+}
+
+impl Tabs {
+    pub fn new(g: &Hypergraph) -> Tabs {
+        let dimf: Vec<f64> = g.dims.iter().map(|&d| d as f64).collect();
+        let ld = dimf.iter().map(|d| d.log2()).collect();
+        Tabs { dimf, ld }
+    }
+}
+
+fn node_cost_t(tb: &Tabs, t: &Tree, v: usize) -> f64 {
+    let nd = &t.nodes[v];
+    crate::tree::union_prod(&tb.dimf, &t.nodes[nd.left.unwrap()].inds, &t.nodes[nd.right.unwrap()].inds)
+}
+
+fn log2_size_t(tb: &Tabs, t: &Tree, v: usize) -> f64 {
+    t.nodes[v].inds.iter().map(|&i| tb.ld[i]).sum()
 }
 
 fn build(plan: &SubPlan, s: u32, id: usize, frontier: &[usize], nodes: &mut [crate::tree::Node], pool: &mut Vec<usize>) {
@@ -51,19 +71,37 @@ fn build(plan: &SubPlan, s: u32, id: usize, frontier: &[usize], nodes: &mut [cra
     nodes[id].inds = plan.inds_of(s);
 }
 
+/// Tampons réutilisés par fil pour `try_node`.
+#[derive(Default)]
+pub struct Work {
+    pub dp: crate::dp::DpWork,
+    frontier: Vec<usize>,
+    internal: Vec<usize>,
+    pool: Vec<usize>,
+}
+
 /// Tente la reconfiguration du sous-arbre de `v` avec `k` feuilles. Vrai si le sous-arbre a été remplacé.
 pub fn try_node(g: &Hypergraph, t: &mut Tree, v: usize, k: usize, max_size: f64, rng: Option<&mut SplitMix>) -> bool {
-    crate::dp::TRIED_NODES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let mut frontier = vec![t.nodes[v].left.unwrap(), t.nodes[v].right.unwrap()];
-    let mut internal = vec![v];
+    let tb = Tabs::new(g);
+    let mut w = Work::default();
+    try_node_w(g, &tb, &mut w, t, v, k, max_size, rng)
+}
+
+pub fn try_node_w(g: &Hypergraph, tb: &Tabs, w: &mut Work, t: &mut Tree, v: usize, k: usize, max_size: f64, rng: Option<&mut SplitMix>) -> bool {
+    crate::prof::add(&crate::prof::TRIED, 1);
+    w.frontier.clear();
+    w.internal.clear();
+    w.frontier.push(t.nodes[v].left.unwrap());
+    w.frontier.push(t.nodes[v].right.unwrap());
+    w.internal.push(v);
     let mut rng = rng;
-    while frontier.len() < k {
+    while w.frontier.len() < k {
         let mut pick: Option<(f64, usize)> = None;
-        for (p, &x) in frontier.iter().enumerate() {
+        for (p, &x) in w.frontier.iter().enumerate() {
             if t.nodes[x].leaf.is_some() {
                 continue;
             }
-            let mut sc = log2_size(g, t, x);
+            let mut sc = log2_size_t(tb, t, x);
             if let Some(r) = rng.as_deref_mut() {
                 sc += -(-r.unif().ln()).ln();
             }
@@ -72,27 +110,46 @@ pub fn try_node(g: &Hypergraph, t: &mut Tree, v: usize, k: usize, max_size: f64,
             }
         }
         let Some((_, p)) = pick else { break };
-        let x = frontier[p];
-        frontier[p] = t.nodes[x].left.unwrap();
-        frontier.push(t.nodes[x].right.unwrap());
-        internal.push(x);
+        let x = w.frontier[p];
+        w.frontier[p] = t.nodes[x].left.unwrap();
+        w.frontier.push(t.nodes[x].right.unwrap());
+        w.internal.push(x);
     }
-    if frontier.len() < 3 {
+    if w.frontier.len() < 3 {
         return false;
     }
-    let old: f64 = internal.iter().map(|&x| node_cost(g, t, x)).sum();
-    let leaves: Vec<Vec<usize>> = frontier.iter().map(|&x| t.nodes[x].inds.clone()).collect();
-    let Some(plan) = optimal_sub_cap(&g.dims, &leaves, &t.nodes[v].inds, max_size) else { return false };
+    let old: f64 = w.internal.iter().map(|&x| node_cost_t(tb, t, x)).sum();
+    let tdp = std::time::Instant::now();
+    let ok = {
+        let mut refs: [&[usize]; 16] = [&[]; 16];
+        let nf = w.frontier.len();
+        for (r, &x) in refs.iter_mut().zip(&w.frontier) {
+            *r = &t.nodes[x].inds;
+        }
+        if nf > 16 {
+            false
+        } else {
+            crate::dp::optimal_sub_cap_work(&mut w.dp, &g.dims, &refs[..nf], &t.nodes[v].inds, max_size)
+        }
+    };
+    crate::prof::add(&crate::prof::DP_NS, crate::prof::since_ns(tdp));
+    crate::prof::add(&crate::prof::DP_N, 1);
+    if !ok {
+        return false;
+    }
+    let plan = &w.dp.plan;
     // Cycle 4 : si la fenêtre contient un intermédiaire au-dessus du plafond, tout plan qui le respecte est
     // accepté même plus cher (réparation de largeur) ; sinon, remplacement seulement si le coût baisse.
-    let violated = max_size.is_finite() && internal.iter().any(|&x| 2f64.powf(log2_size(g, t, x)) > max_size * (1.0 + 1e-9));
+    let violated = max_size.is_finite() && w.internal.iter().any(|&x| 2f64.powf(log2_size_t(tb, t, x)) > max_size * (1.0 + 1e-9));
     if !plan.cost.is_finite() || !(violated || plan.cost < old * (1.0 - 1e-12)) {
         return false;
     }
-    let mut pool: Vec<usize> = internal.into_iter().filter(|&x| x != v).collect();
-    let full = ((1u64 << frontier.len()) - 1) as u32;
-    build(&plan, full, v, &frontier, &mut t.nodes, &mut pool);
-    debug_assert!(pool.is_empty());
+    w.pool.clear();
+    w.pool.extend(w.internal.iter().cloned().filter(|&x| x != v));
+    let full = ((1u64 << w.frontier.len()) - 1) as u32;
+    build(plan, full, v, &w.frontier, &mut t.nodes, &mut w.pool);
+    debug_assert!(w.pool.is_empty());
+    crate::prof::add(&crate::prof::IMPROVED, 1);
     true
 }
 
@@ -101,12 +158,23 @@ pub fn try_node(g: &Hypergraph, t: &mut Tree, v: usize, k: usize, max_size: f64,
 pub fn reconfigure(
     g: &Hypergraph, t: &mut Tree, k: usize, max_size: f64, deadline: Option<Instant>, rng: &mut SplitMix, extra_random_passes: usize,
 ) -> ReconfStats {
+    let t_in = Instant::now();
+    let st = reconfigure_inner(g, t, k, max_size, deadline, rng, extra_random_passes);
+    crate::prof::add(&crate::prof::RECONF_NS, crate::prof::since_ns(t_in));
+    st
+}
+
+fn reconfigure_inner(
+    g: &Hypergraph, t: &mut Tree, k: usize, max_size: f64, deadline: Option<Instant>, rng: &mut SplitMix, extra_random_passes: usize,
+) -> ReconfStats {
     let mut st = ReconfStats::default();
+    let tb = Tabs::new(g);
+    let mut work = Work::default();
     let mut random_left = extra_random_passes.saturating_sub(1);
     let late = |d: &Option<Instant>| d.is_some_and(|d| Instant::now() >= d);
     loop {
         let mut order: Vec<(f64, usize)> =
-            (0..t.nodes.len()).filter(|&v| t.nodes[v].leaf.is_none()).map(|v| (node_cost(g, t, v), v)).collect();
+            (0..t.nodes.len()).filter(|&v| t.nodes[v].leaf.is_none()).map(|v| (node_cost_t(&tb, t, v), v)).collect();
         order.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         let randomized = st.converged_det;
         let mut gain = 0usize;
@@ -115,7 +183,7 @@ pub fn reconfigure(
                 return st;
             }
             st.tried += 1;
-            let ok = if randomized { try_node(g, t, v, k, max_size, Some(rng)) } else { try_node(g, t, v, k, max_size, None) };
+            let ok = if randomized { try_node_w(g, &tb, &mut work, t, v, k, max_size, Some(rng)) } else { try_node_w(g, &tb, &mut work, t, v, k, max_size, None) };
             if ok {
                 gain += 1;
                 st.improved += 1;
