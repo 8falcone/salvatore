@@ -79,3 +79,117 @@ pub fn optimal(g: &Hypergraph) -> (f64, Vec<(usize, usize)>) {
     rec(full, &split, &mut path, &mut next);
     (best[full as usize], path)
 }
+
+/// Plan de la DP généralisée (cycle 2) : coût optimal, découpe par sous-ensemble, indices conservés.
+pub struct SubPlan {
+    pub cost: f64,
+    /// `split[s]` = sous-ensemble `a` (contenant le bit le plus bas de `s`) du dernier produit de `s`.
+    pub split: Vec<u32>,
+    masks: Vec<u128>,
+    loc: Vec<usize>,
+}
+
+impl SubPlan {
+    /// Indices (ids globaux, triés) du résultat de la contraction des feuilles du sous-ensemble `s`.
+    pub fn inds_of(&self, s: u32) -> Vec<usize> {
+        let mut m = self.masks[s as usize];
+        let mut v = Vec::new();
+        while m != 0 {
+            v.push(self.loc[m.trailing_zeros() as usize]);
+            m &= m - 1;
+        }
+        v
+    }
+}
+
+/// DP exacte sur les sous-ensembles de `leaves.len()` tenseurs quelconques (tenseurs d'entrée ou
+/// intermédiaires). `leaves[i]` = indices portés par la feuille i ; `out` = indices que le résultat
+/// complet doit conserver (imposés par le reste de l'arbre). Un indice est conservé pour un
+/// sous-ensemble s s'il est dans `out` ou porté par une feuille hors de s. Coût = somme, sur
+/// chaque produit, du produit des dimensions de l'union des indices des deux opérandes (convention
+/// de `cost.rs`). Renvoie None si plus de 128 indices distincts ou plus de 16 feuilles.
+pub fn optimal_sub(dims: &[usize], leaves: &[Vec<usize>], out: &[usize]) -> Option<SubPlan> {
+    optimal_sub_cap(dims, leaves, out, f64::INFINITY)
+}
+
+/// Comme `optimal_sub`, avec un plafond de RAM : tout intermédiaire (sous-ensemble de 2 feuilles ou
+/// plus) dont la taille (produit des dimensions de ses indices conservés) dépasse `max_size` est
+/// interdit. Renvoie un coût infini si aucun plan ne respecte le plafond.
+pub fn optimal_sub_cap(dims: &[usize], leaves: &[Vec<usize>], out: &[usize], max_size: f64) -> Option<SubPlan> {
+    let k = leaves.len();
+    if !(2..=16).contains(&k) {
+        return None;
+    }
+    let mut loc: Vec<usize> = leaves.iter().flatten().cloned().collect();
+    loc.sort_unstable();
+    loc.dedup();
+    if loc.len() > 128 {
+        return None;
+    }
+    let pos = |i: usize| loc.binary_search(&i).unwrap();
+    let mut leaf_mask = vec![0u128; k]; // bits locaux portés par la feuille
+    let mut holders = vec![0u32; loc.len()]; // feuilles portant l'indice local
+    for (f, t) in leaves.iter().enumerate() {
+        for &i in t {
+            leaf_mask[f] |= 1u128 << pos(i);
+            holders[pos(i)] |= 1 << f;
+        }
+    }
+    let mut out_mask = 0u128;
+    for &o in out {
+        if let Ok(p) = loc.binary_search(&o) {
+            out_mask |= 1u128 << p;
+        }
+    }
+    let full: u32 = ((1u64 << k) - 1) as u32;
+    let mut masks = vec![0u128; full as usize + 1];
+    for s in 1..=full {
+        if s.count_ones() == 1 {
+            masks[s as usize] = leaf_mask[s.trailing_zeros() as usize];
+            continue;
+        }
+        let mut m = 0u128;
+        for (p, &h) in holders.iter().enumerate() {
+            if h & s != 0 && (out_mask >> p & 1 == 1 || h & !s != 0) {
+                m |= 1u128 << p;
+            }
+        }
+        masks[s as usize] = m;
+    }
+    let d: Vec<f64> = loc.iter().map(|&i| dims[i] as f64).collect();
+    let prod = |mut m: u128| -> f64 {
+        let mut p = 1.0;
+        while m != 0 {
+            p *= d[m.trailing_zeros() as usize];
+            m &= m - 1;
+        }
+        p
+    };
+    let mut best = vec![f64::INFINITY; full as usize + 1];
+    let mut split = vec![0u32; full as usize + 1];
+    for f in 0..k {
+        best[1 << f] = 0.0;
+    }
+    for s in 1..=full {
+        if s.count_ones() < 2 {
+            continue;
+        }
+        if prod(masks[s as usize]) > max_size {
+            continue;
+        }
+        let low = s & s.wrapping_neg();
+        let mut a = (s - 1) & s;
+        while a > 0 {
+            if a & low != 0 {
+                let b = s ^ a;
+                let c = best[a as usize] + best[b as usize] + prod(masks[a as usize] | masks[b as usize]);
+                if c < best[s as usize] {
+                    best[s as usize] = c;
+                    split[s as usize] = a;
+                }
+            }
+            a = (a - 1) & s;
+        }
+    }
+    Some(SubPlan { cost: best[full as usize], split, masks, loc })
+}

@@ -317,3 +317,35 @@ pub fn multistart_draws(g: &Hypergraph, n_draws: u64, seed: u64) -> Draw {
     }
     best.unwrap()
 }
+
+/// Cycle 2 : multi-start qui garde les `ntop` meilleurs tirages complets (abandon sur le n-ième
+/// meilleur coût une fois la liste pleine). Trié par coût croissant. Au moins un tirage.
+pub fn multistart_top(g: &Hypergraph, budget: Duration, seed: u64, ntop: usize) -> (Vec<Draw>, u64) {
+    let t0 = Instant::now();
+    let prep = Prep::new(g);
+    let bound_bits = AtomicU64::new(f64::INFINITY.to_bits());
+    let top: Mutex<Vec<Draw>> = Mutex::new(Vec::new());
+    let next = AtomicU64::new(0);
+    rayon::scope(|s| {
+        for _ in 0..rayon::current_num_threads() {
+            s.spawn(|_| loop {
+                let idx = next.fetch_add(1, Ordering::Relaxed);
+                if idx > 0 && t0.elapsed() >= budget {
+                    break;
+                }
+                let (alpha, temp, mut rng) = draw_params(seed, idx);
+                let bound = f64::from_bits(bound_bits.load(Ordering::Relaxed));
+                if let Some(d) = greedy_draw(&prep, alpha, temp, &mut rng, bound) {
+                    let mut v = top.lock().unwrap();
+                    v.push(d);
+                    v.sort_by(|a, b| a.flops.total_cmp(&b.flops));
+                    v.truncate(ntop);
+                    if v.len() == ntop {
+                        bound_bits.store(v[ntop - 1].flops.to_bits(), Ordering::Relaxed);
+                    }
+                }
+            });
+        }
+    });
+    (top.into_inner().unwrap(), next.load(Ordering::Relaxed))
+}

@@ -358,3 +358,117 @@ fn greedy_draw_abandonne_si_la_borne_est_depassee() {
     let mut rng = SplitMix(1);
     assert!(greedy_draw(&p, 1.0, 0.1, &mut rng, f64::INFINITY).is_some());
 }
+
+// ---------- Cycle 2 : reconfiguration locale de sous-arbres ----------
+// Seuils fixés AVANT la première exécution (voir RESEARCH_LOG.md, entrée Cycle 2), jamais abaissés.
+
+use crate::reconf::reconfigure;
+
+fn reseaux_8_a_10() -> Vec<Hypergraph> {
+    vec![
+        chem_like(8, 3, 1, 2, &[2, 3, 4], 21),
+        chem_like(9, 3, 2, 2, &[2, 3, 4, 8], 22),
+        chem_like(10, 3, 1, 3, &[2, 2, 3, 4], 23),
+        chem_like(10, 4, 2, 1, &[2, 3, 8], 24),
+        chem_like(9, 3, 0, 0, &[2, 3, 4], 25),
+    ]
+}
+
+fn reconf_depuis_aleatoire(g: &Hypergraph, seed: u64, k: usize) -> (f64, f64, Tree) {
+    let mut t = Tree::from_ssa(g, &random_ssa(g.n_tensors(), seed)).unwrap();
+    let avant = cost(g, &t).flops;
+    reconfigure(g, &mut t, k, f64::INFINITY, None, &mut SplitMix(seed), 0);
+    t.verify(g).unwrap();
+    (avant, cost(g, &t).flops, t)
+}
+
+#[test]
+fn reconf_k_egal_n_donne_l_optimum_de_la_dp_globale() {
+    let mut exacts = 0;
+    for (i, g) in reseaux_8_a_10().iter().enumerate() {
+        let (opt, _) = dp::optimal(g);
+        let (_, apres, _) = reconf_depuis_aleatoire(g, 100 + i as u64, g.n_tensors());
+        eprintln!("réseau {i} : DP globale {opt:.0}, reconfiguration k=n {apres:.0}");
+        if (apres - opt).abs() <= 1e-9 * opt {
+            exacts += 1;
+        }
+    }
+    assert_eq!(exacts, 5, "k = n doit donner l'optimum exact sur 5 réseaux sur 5");
+}
+
+#[test]
+fn reconf_ne_degrade_jamais_et_verite_numerique() {
+    let mut graphes = reseaux_8_a_10();
+    graphes.push(chem_like(25, 4, 3, 3, CHEM_DIMS, 7003));
+    graphes.push(qaoa(40, 2, 4001));
+    for (i, g) in graphes.iter().enumerate() {
+        for k in [4, 5, 6] {
+            for seed in 0..3u64 {
+                let (avant, apres, _) = reconf_depuis_aleatoire(g, 300 + seed, k);
+                assert!(apres <= avant * (1.0 + 1e-12), "réseau {i} k={k} : coût monté de {avant} à {apres}");
+            }
+        }
+        // départ glouton phase 1 aussi
+        let mut t = Tree::from_ssa(g, &greedy_ssa(g)).unwrap();
+        let avant = cost(g, &t).flops;
+        reconfigure(g, &mut t, 6, f64::INFINITY, None, &mut SplitMix(1), 2);
+        t.verify(g).unwrap();
+        assert!(cost(g, &t).flops <= avant * (1.0 + 1e-12));
+    }
+    for (k, (g, _, _)) in small_graphs().into_iter().enumerate() {
+        if g.n_tensors() > 12 || k == 4 {
+            continue;
+        }
+        let (_, _, t) = reconf_depuis_aleatoire(&g, 41 + k as u64, 5);
+        let ts = random_tensors(&g, 500 + k as u64);
+        let r = contract_tree(&g, &t, &ts, false);
+        assert!(rel_diff(&g, &r, &einsum_naive(&g, &ts), &g.output) < 1e-6, "reconfiguré vs einsum, réseau {k}");
+    }
+}
+
+#[test]
+fn reconf_controle_positif_ameliore_les_arbres_aleatoires_et_dp_sub_egale_enumeration() {
+    let reseaux = [
+        chem_like(10, 3, 1, 3, &[2, 2, 3, 4], 31),
+        chem_like(11, 3, 2, 2, &[2, 3, 4], 32),
+        chem_like(12, 3, 1, 2, &[2, 3, 4, 8], 33),
+        chem_like(12, 4, 2, 1, &[2, 3, 8], 34),
+        chem_like(11, 3, 0, 0, &[2, 3, 4], 35),
+    ];
+    let mut meilleurs = 0;
+    for (i, g) in reseaux.iter().enumerate() {
+        let (avant, apres, _) = reconf_depuis_aleatoire(g, 7 + i as u64, 6);
+        eprintln!("réseau {i} : arbre aléatoire {avant:.0} -> reconfiguré {apres:.0}");
+        if apres < avant {
+            meilleurs += 1;
+        }
+    }
+    assert!(meilleurs >= 4, "k = 6 améliore strictement {meilleurs}/5 arbres aléatoires seulement");
+    // DP généralisée appliquée aux entrées brutes = énumération complète (réseaux de dp_cout_connu_et_force_brute)
+    for (k, g) in [chem_like(5, 3, 0, 0, &[2, 3], 11), chem_like(5, 3, 1, 2, &[2, 3, 4], 12), chem_like(6, 3, 1, 1, &[2, 3], 13)]
+        .iter()
+        .enumerate()
+    {
+        let plan = dp::optimal_sub(&g.dims, &g.inputs, &g.output).unwrap();
+        assert_eq!(plan.cost, force_brute(g), "DP généralisée différente de l'énumération, réseau {k}");
+    }
+}
+
+// Mode RAM (seuil fixé avant exécution) : avec plafond = largeur de l'arbre de départ (glouton phase 1),
+// la largeur finale ne dépasse jamais le plafond (0 violation sur 7 réseaux), le coût ne monte pas.
+#[test]
+fn reconf_mode_ram_respecte_le_plafond() {
+    let mut graphes = reseaux_8_a_10();
+    graphes.push(chem_like(25, 4, 3, 3, CHEM_DIMS, 7003));
+    graphes.push(qaoa(40, 2, 4001));
+    for (i, g) in graphes.iter().enumerate() {
+        let mut t = Tree::from_ssa(g, &greedy_ssa(g)).unwrap();
+        let c0 = cost(g, &t);
+        let cap = c0.log2_width.exp2() * (1.0 + 1e-9);
+        reconfigure(g, &mut t, 6, cap, None, &mut SplitMix(2), 2);
+        t.verify(g).unwrap();
+        let c1 = cost(g, &t);
+        assert!(c1.log2_width <= c0.log2_width + 1e-9, "réseau {i} : plafond RAM violé");
+        assert!(c1.flops <= c0.flops * (1.0 + 1e-12), "réseau {i} : coût monté");
+    }
+}

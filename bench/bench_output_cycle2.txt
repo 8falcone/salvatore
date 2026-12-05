@@ -1,0 +1,180 @@
+paramètres du pipeline cycle 2 : Params { frac: 0.3, ntop: 8, k: 8, ram_cap: true }
+(* = holdout ; l10 = log10(flops), l2 = log2(taille du plus grand intermédiaire) ; 5 graines, médiane et meilleur)
+graphe       méthode                          l10 méd  l10 best   l2 méd  l2 best   temps ms   tirages/s
+qaoa40_p2    rust greedy min-flops (ph.1)      11.479    11.479    26.00    26.00        1.1           -
+qaoa40_p2    rust randgreedy Rapide             8.354     8.141    20.00    19.00     1000.9        8149
+qaoa40_p2    rust cycle2 Rapide                 7.613     7.612    19.00    19.00     1000.5        2493
+qaoa40_p2    rust randgreedy Lourd              8.164     7.998    19.00    19.00    10000.9        8052
+qaoa40_p2    rust cycle2 Lourd                  7.612     7.612    19.00    19.00    10000.6        2595
+qaoa40_p2    rust cycle 1 Rapide (log)          8.354     8.354    20.00    20.00     1000.0           -
+qaoa40_p2    cotengra Rapide                    9.687     8.796    24.00    23.00     3132.1           -
+qaoa40_p2    cotengra Lourd                     8.548     7.895    23.00    20.00    10275.0           -
+qaoa40_p2    cotengra pleine puissance          7.688     7.688    19.00    19.00    63471.9           -
+qaoa40_p2    opt_einsum greedy                 10.201    10.201    27.00    27.00       15.0           -
+
+qaoa60_p2    rust greedy min-flops (ph.1)      16.052    16.052    38.00    38.00        1.7           -
+qaoa60_p2    rust randgreedy Rapide            10.078     9.995    24.00    23.00     1001.4        5218
+qaoa60_p2    rust cycle2 Rapide                 9.412     9.308    24.00    23.00     1000.7        1559
+qaoa60_p2    rust randgreedy Lourd              9.995     9.792    23.00    23.00    10001.3        5521
+qaoa60_p2    rust cycle2 Lourd                  9.303     9.218    24.00    23.00    10000.7        1652
+qaoa60_p2    rust cycle 1 Rapide (log)         10.078    10.078    24.00    24.00     1000.0           -
+qaoa60_p2    cotengra Rapide                   13.076    10.301    37.00    28.00     7322.2           -
+qaoa60_p2    cotengra Lourd                    10.561    10.014    27.00    25.00    10567.7           -
+qaoa60_p2    cotengra pleine puissance          9.314     9.314    24.00    24.00   139337.2           -
+qaoa60_p2    opt_einsum greedy                 12.365    12.365    28.00    28.00       31.1           -
+
+syc5x5_d12   rust greedy min-flops (ph.1)      14.176    14.176    34.00    34.00        1.2           -
+syc5x5_d12   rust randgreedy Rapide             9.820     9.401    25.00    22.00     1001.5        5624
+syc5x5_d12   rust cycle2 Rapide                 9.240     9.056    23.00    23.00     1000.8        1546
+syc5x5_d12   rust randgreedy Lourd              9.494     9.268    23.00    22.00    10001.5        5565
+syc5x5_d12   rust cycle2 Lourd                  9.053     9.053    23.00    22.00    10000.8        1610
+syc5x5_d12   rust cycle 1 Rapide (log)          9.820     9.820    25.00    25.00     1000.0           -
+syc5x5_d12   cotengra Rapide                   11.943     9.612    33.00    25.00     5793.7           -
+syc5x5_d12   cotengra Lourd                     9.479     9.064    25.00    23.00    10634.1           -
+syc5x5_d12   cotengra pleine puissance          9.064     9.064    23.00    23.00   103803.5           -
+syc5x5_d12   opt_einsum greedy                 11.747    11.747    27.00    27.00       24.6           -
+
+syc6x6_d12   rust greedy min-flops (ph.1)      21.073    21.073    49.00    49.00        1.9           -
+syc6x6_d12   rust randgreedy Rapide            13.138    13.124    32.00    31.00     1002.3        3504
+syc6x6_d12   rust cycle2 Rapide                11.912    11.828    32.00    30.00     1000.9        1116
+syc6x6_d12   rust randgreedy Lourd             12.892    12.838    30.00    30.00    10002.2        3528
+syc6x6_d12   rust cycle2 Lourd                 11.693    11.402    30.00    30.00    10000.8        1085
+syc6x6_d12   rust cycle 1 Rapide (log)         13.138    13.138    32.00    32.00     1000.0           -
+syc6x6_d12   cotengra Rapide                   13.620    12.119    34.00    34.00     8469.8           -
+syc6x6_d12   cotengra Lourd                    15.263    12.711    45.00    35.00    11325.5           -
+syc6x6_d12   cotengra pleine puissance         11.385    11.385    30.00    30.00   169900.0           -
+syc6x6_d12   opt_einsum greedy                 18.677    18.677    45.00    45.00       41.0           -
+
+chem1        rust greedy min-flops (ph.1)      10.717    10.717    25.17    25.17        0.2           -
+chem1        rust randgreedy Rapide             9.471     9.374    24.75    23.75     1000.1      103887
+chem1        rust cycle2 Rapide                 9.060     9.060    23.17    23.17     1000.2       19376
+chem1        rust randgreedy Lourd              9.455     9.374    24.17    23.75    10000.1      101670
+chem1        rust cycle2 Lourd                  9.139     9.060    23.75    23.17    10000.2       32100
+chem1        rust cycle 1 Rapide (log)          9.471     9.471    24.75    24.75     1000.0           -
+chem1        cotengra Rapide                    9.060     9.060    23.17    23.17     1024.6           -
+chem1        cotengra Lourd                     9.060     9.060    23.17    23.17    10016.7           -
+chem1        cotengra pleine puissance          9.060     9.060    23.17    23.17     2393.0           -
+chem1        opt_einsum greedy                  9.969     9.969    25.58    25.58        1.9           -
+
+chem2        rust greedy min-flops (ph.1)      15.239    15.239    36.34    36.34        0.2           -
+chem2        rust randgreedy Rapide            12.832    12.822    31.17    31.17     1000.3       58236
+chem2        rust cycle2 Rapide                12.815    12.815    31.17    31.17     1003.3       16596
+chem2        rust randgreedy Lourd             12.818    12.817    31.17    31.17    10000.7       50419
+chem2        rust cycle2 Lourd                 12.815    12.451    31.17    31.17    10000.3       15843
+chem2        rust cycle 1 Rapide (log)         12.862    12.862    31.17    31.17     1000.0           -
+chem2        cotengra Rapide                   12.110    12.103    33.92    33.92     1017.5           -
+chem2        cotengra Lourd                    12.103    12.103    33.92    33.92    10028.8           -
+chem2        cotengra pleine puissance         12.103    12.103    33.92    33.92     4350.2           -
+chem2        opt_einsum greedy                 15.757    15.757    37.17    37.17        3.6           -
+
+qaoa50_hold* rust greedy min-flops (ph.1)      17.763    17.763    42.00    42.00        1.0           -
+qaoa50_hold* rust randgreedy Rapide             9.742     9.518    22.00    21.00     1001.3        7603
+qaoa50_hold* rust cycle2 Rapide                 9.034     8.843    23.00    22.00     1000.5        2288
+qaoa50_hold* rust randgreedy Lourd              9.545     9.452    22.00    21.00    10001.0        7051
+qaoa50_hold* rust cycle2 Lourd                  8.985     8.840    22.00    21.00    10000.5        2231
+qaoa50_hold* rust cycle 1 Rapide (log)          9.742     9.742    22.00    22.00     1000.0           -
+qaoa50_hold* cotengra Rapide                   11.234     8.812    31.00    23.00     4229.0           -
+qaoa50_hold* cotengra Lourd                    10.293     9.076    26.00    21.00    10301.9           -
+qaoa50_hold* cotengra pleine puissance          8.777     8.777    23.00    23.00    91922.3           -
+qaoa50_hold* opt_einsum greedy                 12.420    12.420    34.00    34.00       23.7           -
+
+syc5x6_hold* rust greedy min-flops (ph.1)      15.078    15.078    37.00    37.00        1.3           -
+syc5x6_hold* rust randgreedy Rapide            10.892    10.618    26.00    26.00     1001.8        4472
+syc5x6_hold* rust cycle2 Rapide                10.098     9.998    26.00    25.00     1000.6        1531
+syc5x6_hold* rust randgreedy Lourd             10.657    10.618    26.00    25.00    10001.9        4761
+syc5x6_hold* rust cycle2 Lourd                  9.991     9.869    26.00    25.00    10000.8        1547
+syc5x6_hold* rust cycle 1 Rapide (log)         10.892    10.892    26.00    26.00     1000.0           -
+syc5x6_hold* cotengra Rapide                   14.323    11.220    40.00    31.00     8430.2           -
+syc5x6_hold* cotengra Lourd                    10.962    10.157    30.00    27.00    10255.6           -
+syc5x6_hold* cotengra pleine puissance          9.816     9.816    26.00    26.00   112081.9           -
+syc5x6_hold* opt_einsum greedy                 14.163    14.163    33.00    33.00       30.3           -
+
+chem_hold*   rust greedy min-flops (ph.1)      11.969    11.969    28.34    28.34        0.2           -
+chem_hold*   rust randgreedy Rapide             9.766     9.739    23.75    23.75     1000.1       80020
+chem_hold*   rust cycle2 Rapide                 9.694     9.694    23.75    23.75     1000.2       22473
+chem_hold*   rust randgreedy Lourd              9.715     9.714    23.92    23.75    10000.2       74286
+chem_hold*   rust cycle2 Lourd                  9.694     9.694    23.75    23.75    10000.2       23515
+chem_hold*   rust cycle 1 Rapide (log)          9.766     9.766    23.75    23.75     1000.0           -
+chem_hold*   cotengra Rapide                    9.694     9.694    23.75    23.75     1020.0           -
+chem_hold*   cotengra Lourd                     9.694     9.694    23.75    23.75    10018.8           -
+chem_hold*   cotengra pleine puissance          9.694     9.694    23.75    23.75     3594.8           -
+chem_hold*   opt_einsum greedy                  9.772     9.772    23.92    23.92        2.2           -
+
+Moyennes de log10(flops) par méthode (médiane des graines ; entre parenthèses, meilleur des graines)
+méthode                                      entraînement (6)                    holdout (3)
+rust greedy min-flops (ph.1)     14.789 (14.789) l2 34.75 n=6   14.937 (14.937) l2 35.78 n=3
+rust randgreedy Rapide           10.616 (10.476) l2 26.15 n=6    10.133 (9.958) l2 23.92 n=3
+rust cycle2 Rapide                10.009 (9.947) l2 25.39 n=6     9.609 (9.512) l2 24.25 n=3
+rust randgreedy Lourd            10.470 (10.348) l2 25.06 n=6     9.972 (9.928) l2 23.97 n=3
+rust cycle2 Lourd                  9.936 (9.799) l2 25.15 n=6     9.557 (9.468) l2 23.92 n=3
+rust cycle 1 Rapide (log)        10.621 (10.621) l2 26.15 n=6   10.133 (10.133) l2 23.92 n=3
+cotengra Rapide                  11.582 (10.332) l2 30.85 n=6    11.750 (9.909) l2 31.58 n=3
+cotengra Lourd                   10.836 (10.141) l2 29.52 n=6    10.316 (9.642) l2 26.58 n=3
+cotengra pleine puissance          9.769 (9.769) l2 25.52 n=6     9.429 (9.429) l2 24.25 n=3
+opt_einsum greedy                13.119 (13.119) l2 31.63 n=6   12.118 (12.118) l2 30.31 n=3
+
+Gain par étape du pipeline cycle 2 (log10 flops, médiane des 5 graines) : glouton seul sur frac*budget, puis après reconfiguration
+  qaoa40_p2    rust cycle2 Rapide   glouton seul 8.500 -> final 7.613 (gain -0.887)
+  qaoa40_p2    rust cycle2 Lourd    glouton seul 8.255 -> final 7.612 (gain -0.642)
+  qaoa60_p2    rust cycle2 Rapide   glouton seul 10.078 -> final 9.412 (gain -0.666)
+  qaoa60_p2    rust cycle2 Lourd    glouton seul 10.064 -> final 9.303 (gain -0.761)
+  syc5x5_d12   rust cycle2 Rapide   glouton seul 10.187 -> final 9.240 (gain -0.947)
+  syc5x5_d12   rust cycle2 Lourd    glouton seul 9.686 -> final 9.053 (gain -0.632)
+  syc6x6_d12   rust cycle2 Rapide   glouton seul 13.297 -> final 11.912 (gain -1.385)
+  syc6x6_d12   rust cycle2 Lourd    glouton seul 13.020 -> final 11.693 (gain -1.327)
+  chem1        rust cycle2 Rapide   glouton seul 9.474 -> final 9.060 (gain -0.414)
+  chem1        rust cycle2 Lourd    glouton seul 9.471 -> final 9.139 (gain -0.332)
+  chem2        rust cycle2 Rapide   glouton seul 12.862 -> final 12.815 (gain -0.047)
+  chem2        rust cycle2 Lourd    glouton seul 12.822 -> final 12.815 (gain -0.007)
+  qaoa50_hold  rust cycle2 Rapide   glouton seul 9.974 -> final 9.034 (gain -0.940)
+  qaoa50_hold  rust cycle2 Lourd    glouton seul 9.619 -> final 8.985 (gain -0.634)
+  syc5x6_hold  rust cycle2 Rapide   glouton seul 11.085 -> final 10.098 (gain -0.987)
+  syc5x6_hold  rust cycle2 Lourd    glouton seul 10.659 -> final 9.991 (gain -0.668)
+  chem_hold    rust cycle2 Rapide   glouton seul 9.766 -> final 9.694 (gain -0.072)
+  chem_hold    rust cycle2 Lourd    glouton seul 9.739 -> final 9.694 (gain -0.045)
+
+VERDICT (calculé) : rust cycle2 Rapide contre rust cycle 1 Rapide (log), au budget Rapide, médiane des 5 graines
+  ENTRAINEMENT (6 graphes)
+    1. variation moyenne de log10(flops) = -0.6119 (exigé <= -0.05) : OK
+    2. pire recul d'un graphe en log10(flops) = -0.0472 (exigé <= +0.10) : OK
+    3. pire recul de log2(RAM) = +0.000 bit (exigé <= +1) : OK
+       qaoa40_p2    dlog10 -0.741  dlog2 -1.00
+       qaoa60_p2    dlog10 -0.666  dlog2 +0.00
+       syc5x5_d12   dlog10 -0.580  dlog2 -2.00
+       syc6x6_d12   dlog10 -1.226  dlog2 +0.00
+       chem1        dlog10 -0.411  dlog2 -1.58
+       chem2        dlog10 -0.047  dlog2 -0.00
+  => RECORD BATTU
+  holdout (information, ne règle rien) (3 graphes)
+    1. variation moyenne de log10(flops) = -0.5248 (exigé <= -0.05) : OK
+    2. pire recul d'un graphe en log10(flops) = -0.0721 (exigé <= +0.10) : OK
+    3. pire recul de log2(RAM) = +1.000 bit (exigé <= +1) : OK
+       qaoa50_hold  dlog10 -0.708  dlog2 +1.00
+       syc5x6_hold  dlog10 -0.794  dlog2 +0.00
+       chem_hold    dlog10 -0.072  dlog2 +0.00
+  => pas de signal de sur-ajustement détecté par ce test (gain moyen holdout -0.5248)
+
+(information : même verdict contre le rejeu du cycle 1 dans cette session)
+
+VERDICT (calculé) : rust cycle2 Rapide contre rust randgreedy Rapide, au budget Rapide, médiane des 5 graines
+  ENTRAINEMENT (6 graphes)
+    1. variation moyenne de log10(flops) = -0.6071 (exigé <= -0.05) : OK
+    2. pire recul d'un graphe en log10(flops) = -0.0174 (exigé <= +0.10) : OK
+    3. pire recul de log2(RAM) = +0.000 bit (exigé <= +1) : OK
+       qaoa40_p2    dlog10 -0.742  dlog2 -1.00
+       qaoa60_p2    dlog10 -0.666  dlog2 +0.00
+       syc5x5_d12   dlog10 -0.580  dlog2 -2.00
+       syc6x6_d12   dlog10 -1.226  dlog2 +0.00
+       chem1        dlog10 -0.412  dlog2 -1.58
+       chem2        dlog10 -0.017  dlog2 +0.00
+  => RECORD BATTU
+  holdout (information, ne règle rien) (3 graphes)
+    1. variation moyenne de log10(flops) = -0.5249 (exigé <= -0.05) : OK
+    2. pire recul d'un graphe en log10(flops) = -0.0717 (exigé <= +0.10) : OK
+    3. pire recul de log2(RAM) = +1.000 bit (exigé <= +1) : OK
+       qaoa50_hold  dlog10 -0.708  dlog2 +1.00
+       syc5x6_hold  dlog10 -0.795  dlog2 +0.00
+       chem_hold    dlog10 -0.072  dlog2 +0.00
+  => pas de signal de sur-ajustement détecté par ce test (gain moyen holdout -0.5249)
+
+Recalcul par Rust (vérificateur + coût) des arbres cotengra : 108 arbres, 0 divergents

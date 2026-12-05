@@ -2,6 +2,8 @@
 mod bench;
 mod dp;
 mod randgreedy;
+mod reconf;
+mod pipeline;
 mod cost;
 mod dense;
 mod generators;
