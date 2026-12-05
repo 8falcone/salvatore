@@ -6,9 +6,16 @@
 2. FAIT. Cycle 2 : reconfiguration locale de sous-arbres (DP exacte sur k = 8 feuilles) sur les 8 meilleurs arbres gloutons, mode RAM à plafond dur, record battu (-0,61 en moyenne d'entraînement). Reste à 0,24 ordre de cotengra pleine puissance.
 3. FAIT (échec, branche `cycle3-echec`, pas fusionné). Cycle 3 : partitionnement récursif en Rust (`src/partition.rs`), -0,042 contre -0,05 exigé, voir RESEARCH_LOG.md. Les squelettes de partition sont meilleurs que les gloutons avant reconfiguration mais la reconfiguration les ramène au même niveau. Pistes pour la suite : reconfiguration plus forte (k plus grand, recuit, moves de rotation) qui profiterait aux squelettes de partition, plafond RAM en objectif combiné (cycle 4), partition à poids de sommet et arêtes externes comme kahypar, k-way.
 4. FAIT. Cycle 4 : pipeline hybride (portfolio glouton/partition, reconfiguration, recuit sur l'arbre par rotations, vagues, plafond RAM = cotengra via `max_width`), record BATTU (-0,152 en moyenne d'entraînement contre le cycle 2 rejoué à 11 graines), objectif atteint sur 6 graphes d'entraînement sur 6 et 2 holdout sur 3, voir RESEARCH_LOG.md. Code fusionné sur master.
-5. Cycle 5 : portfolio parallèle (rayon, plusieurs graines et méthodes, meilleur arbre retenu), temps de calcul comparé à cotengra à budget égal.
+5. FAIT. Cycle 5 : optimisation bas niveau (DP rapide + mémo : reconfiguration x3,9 à x7,2 en mono-fil ; recuit x1,3 ; partition x1,15 ; glouton x1,09), record BATTU au Rapide contre le cycle 4 rejoué (-0,1224), objectif 9 sur 9 avec 3 et 5 graines cotengra, voir RESEARCH_LOG.md et REPORT.md. Code sur master.
 
 Règle de chaque cycle : tout arbre produit passe par `Tree::verify` avant d'être compté, et son coût est recalculé par cotengra (`pyref/crosscheck.py` étendu).
+
+## Après le cycle 5
+
+- Partition et glouton n'ont pas été accélérés (l'ordre des tirages du FM les verrouille) ; la partition initiale à 8 essais de FM sur le graphe grossier pèse 17 % du temps-fil : piste, à décider (changer l'ordre des tirages exigerait de re-banc).
+- Le rejeu du cycle 4 varie de 0,04 d'une session à l'autre : un gain attribuable aux seules optimisations n'est pas démontré.
+- Largeur médiane de cotengra de syc6x6 : 31 à 5 graines contre 30 à 3 graines ; plafond non répercuté, à décider si on rejoue.
+- Le cycle 5 d'origine (portfolio parallèle, temps comparé à cotengra à budget égal) n'a pas été fait : remplacé par l'optimisation bas niveau.
 
 ## Après le cycle 4
 

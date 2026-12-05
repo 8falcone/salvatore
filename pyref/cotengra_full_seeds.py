@@ -1,14 +1,22 @@
 """cotengra pleine puissance (max_repeats=128, parallel=8, minimize='flops') sur plusieurs graines.
-La graine 0 est reprise de bench/cotengra_ref.json (phase 1, mêmes réglages) ; on calcule les graines 1 et 2.
+La graine 0 est reprise de bench/cotengra_ref.json (phase 1, mêmes réglages) ; on calcule les graines 1 et 2 (cycle 4).
+Cycle 5 : `--cinq` ajoute les graines 3 et 4 dans bench/cotengra_full_seeds5.json (copie de la précédente,
+les graines 0, 1, 2 ne sont PAS refaites) ; bench/cotengra_full_seeds.json (3 graines, source du plafond de RAM du banc) n'est pas modifié.
 Sortie : bench/cotengra_full_seeds.json (par graphe : liste des graines, médianes log10 flops et log2 largeur).
 Usage : PYTHONPATH=pyref/lib python3 pyref/cotengra_full_seeds.py
 """
-import json, glob, os, time, math, statistics
+import json, glob, os, sys, time, math, statistics
 import cotengra as ctg
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ref = json.load(open(f"{root}/bench/cotengra_ref.json"))
-out_path = f"{root}/bench/cotengra_full_seeds.json"
+cinq = "--cinq" in sys.argv
+SEEDS = (1, 2, 3, 4) if cinq else (1, 2)
+src_path = f"{root}/bench/cotengra_full_seeds.json"
+out_path = f"{root}/bench/cotengra_full_seeds5.json" if cinq else src_path
+if cinq and not os.path.exists(out_path):
+    import shutil
+    shutil.copy(src_path, out_path)
 out = json.load(open(out_path)) if os.path.exists(out_path) else {"meta": dict(max_repeats=128, parallel=8, minimize="flops", cotengra_version=ctg.__version__), "graphs": {}}
 for r in ref["results"]:
     if r["label"].startswith("cotengra hyper"):
@@ -17,7 +25,7 @@ for r in ref["results"]:
 for gp in sorted(glob.glob(f"{root}/bench/graphs/*.json")):
     name = os.path.basename(gp)[:-5]
     gj = json.load(open(gp))
-    for seed in (1, 2):
+    for seed in SEEDS:
         g = out["graphs"].setdefault(name, {"runs": {}})
         if str(seed) in g["runs"]:
             continue

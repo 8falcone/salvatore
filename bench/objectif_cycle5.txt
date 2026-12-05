@@ -1,0 +1,47 @@
+CIBLES cotengra pleine puissance, 3 graines (source du plafond de RAM)
+  ENTRAINEMENT
+    qaoa40_p2     Lourd   médiane Rust 7.613 cible 7.688 (n=3) écart -0.075 : ATTEINT
+    qaoa60_p2     Lourd   médiane Rust 9.217 cible 9.384 (n=3) écart -0.167 : ATTEINT
+    syc5x5_d12    Lourd   médiane Rust 9.053 cible 9.064 (n=3) écart -0.011 : ATTEINT
+    syc6x6_d12    Lourd   médiane Rust 11.278 cible 11.385 (n=3) écart -0.107 : ATTEINT
+    chem1         Rapide  médiane Rust 9.060 cible 9.060 (n=3) écart +0.000 : ATTEINT
+    chem2         Rapide  médiane Rust 12.103 cible 12.103 (n=3) écart -0.000 : ATTEINT
+    => 6 atteints sur 6
+  HOLDOUT
+    qaoa50_hold   Lourd   médiane Rust 8.822 cible 8.777 (n=3) écart +0.045 : ATTEINT
+    syc5x6_hold   Lourd   médiane Rust 9.788 cible 9.816 (n=3) écart -0.028 : ATTEINT
+    chem_hold     Rapide  médiane Rust 9.694 cible 9.694 (n=3) écart +0.000 : ATTEINT
+    => 3 atteints sur 3
+CIBLES cotengra pleine puissance, 5 graines
+  ENTRAINEMENT
+    qaoa40_p2     Lourd   médiane Rust 7.613 cible 7.618 (n=5) écart -0.005 : ATTEINT
+    qaoa60_p2     Lourd   médiane Rust 9.217 cible 9.314 (n=5) écart -0.097 : ATTEINT
+    syc5x5_d12    Lourd   médiane Rust 9.053 cible 9.064 (n=5) écart -0.011 : ATTEINT
+    syc6x6_d12    Lourd   médiane Rust 11.278 cible 11.385 (n=5) écart -0.107 : ATTEINT
+    chem1         Rapide  médiane Rust 9.060 cible 9.060 (n=5) écart +0.000 : ATTEINT
+    chem2         Rapide  médiane Rust 12.103 cible 12.103 (n=5) écart -0.000 : ATTEINT
+    => 6 atteints sur 6
+  HOLDOUT
+    qaoa50_hold   Lourd   médiane Rust 8.822 cible 8.778 (n=5) écart +0.043 : ATTEINT
+    syc5x6_hold   Lourd   médiane Rust 9.788 cible 9.917 (n=5) écart -0.129 : ATTEINT
+    chem_hold     Rapide  médiane Rust 9.694 cible 9.694 (n=5) écart +0.000 : ATTEINT
+    => 3 atteints sur 3
+CHANGEMENT DE LA MEDIANE A 5 GRAINES (log10 flops, log2 largeur) :
+    qaoa40_p2     flops 7.688 -> 7.618 (-0.070)  largeur 19.00 -> 19.00
+        graines 5 : 0:7.688/19, 1:7.614/19, 2:7.889/20, 3:7.617/19, 4:7.618/19
+    qaoa60_p2     flops 9.384 -> 9.314 (-0.070)  largeur 24.00 -> 24.00
+        graines 5 : 0:9.314/24, 1:9.384/25, 2:9.419/24, 3:9.266/24, 4:9.224/24
+    syc5x5_d12    flops 9.064 -> 9.064 (+0.000)  largeur 23.00 -> 23.00
+        graines 5 : 0:9.064/23, 1:9.062/23, 2:9.064/23, 3:9.064/23, 4:9.062/23
+    syc6x6_d12    flops 11.385 -> 11.385 (+0.000)  largeur 30.00 -> 31.00  <- LARGEUR CHANGE
+        graines 5 : 0:11.385/30, 1:11.317/30, 2:11.587/31, 3:11.365/31, 4:11.441/31
+    chem1         flops 9.060 -> 9.060 (+0.000)  largeur 23.17 -> 23.17
+        graines 5 : 0:9.060/23, 1:9.060/23, 2:9.060/23, 3:9.060/23, 4:9.060/23
+    chem2         flops 12.103 -> 12.103 (+0.000)  largeur 33.92 -> 33.92
+        graines 5 : 0:12.103/34, 1:12.103/34, 2:12.103/34, 3:12.103/34, 4:12.103/34
+    qaoa50_hold   flops 8.777 -> 8.778 (+0.001)  largeur 23.00 -> 23.00
+        graines 5 : 0:8.777/23, 1:8.717/23, 2:8.964/22, 3:9.112/21, 4:8.778/23
+    syc5x6_hold   flops 9.816 -> 9.917 (+0.101)  largeur 26.00 -> 26.00
+        graines 5 : 0:9.816/26, 1:9.779/25, 2:10.040/27, 3:9.917/26, 4:9.957/27
+    chem_hold     flops 9.694 -> 9.694 (+0.000)  largeur 23.75 -> 23.75
+        graines 5 : 0:9.694/24, 1:9.694/24, 2:9.694/24, 3:9.694/24, 4:9.694/24

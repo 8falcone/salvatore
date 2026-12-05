@@ -23,7 +23,7 @@ json.dump(dict(cotengra_version=ctg.__version__, results=out), open(f"{root}/ben
 # Cycle 4 : meilleur arbre Rapide et Lourd du pipeline hybride, par graphe, recalculé par cotengra (1e-9).
 import math
 ok2 = True
-for tag in ("cycle4_rapide", "cycle4_lourd"):
+for tag in ("cycle4_rapide", "cycle4_lourd", "cycle5_rapide", "cycle5_lourd"):
     p = f"{root}/bench/rust_paths/{tag}.json"
     if not os.path.exists(p):
         continue

@@ -1,0 +1,11 @@
+--- ps avant c4rejeu :
+    PID %CPU COMMAND
+ 208313  4.4 claude
+    811  1.4 dockerd
+1048702  0.8 containerd
+--- ps avant c5 :
+    PID %CPU COMMAND
+ 683406  200 ps
+ 208313  4.4 claude
+    811  1.4 dockerd
+SESSION_FINIE

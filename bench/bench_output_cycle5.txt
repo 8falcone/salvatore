@@ -1,0 +1,148 @@
+paramètres du pipeline cycle 5 (hors max_width, passé par graphe) : Params { frac: 0.3, ntop: 8, k: 8, max_width: None, part: true, t0: 0.2, t1: 0.005, sa_frac: 0.3, rounds: 3, wave_len: 0.25, cont: 2 }, 11 graines
+PROPRETE CPU (ps -eo pid,pcpu,comm --sort=-pcpu, seuil 3 %, hors banc, ps et le processus claude de l agent, mesuré à 2,5 % instantané par top) : OK, aucun processus consommateur
+    ps :     PID %CPU COMMAND
+    ps :  208313  4.4 claude
+    ps :     811  1.4 dockerd
+    ps : 1048702  0.8 containerd
+[qaoa40_p2] plafond max_width = Some(19.0), cible cotengra 7.688
+  rust cycle5 Rapide     l10 méd 7.615 (best 7.612) l2 méd 19.00  temps méd 1000.5 ms
+  rust cycle5 Lourd      l10 méd 7.613 (best 7.612) l2 méd 19.00  temps méd 10000.5 ms
+[qaoa60_p2] plafond max_width = Some(24.0), cible cotengra 9.384
+  rust cycle5 Rapide     l10 méd 9.272 (best 9.224) l2 méd 24.00  temps méd 1000.7 ms
+  rust cycle5 Lourd      l10 méd 9.217 (best 9.185) l2 méd 24.00  temps méd 10000.6 ms
+[syc5x5_d12] plafond max_width = Some(23.0), cible cotengra 9.064
+  rust cycle5 Rapide     l10 méd 9.056 (best 9.053) l2 méd 23.00  temps méd 1000.8 ms
+  rust cycle5 Lourd      l10 méd 9.053 (best 9.053) l2 méd 23.00  temps méd 10000.6 ms
+[syc6x6_d12] plafond max_width = Some(30.0), cible cotengra 11.385
+  rust cycle5 Rapide     l10 méd 11.432 (best 11.310) l2 méd 30.00  temps méd 1001.0 ms
+  rust cycle5 Lourd      l10 méd 11.278 (best 11.265) l2 méd 30.00  temps méd 10000.8 ms
+[chem1] plafond max_width = Some(23.169925001442316), cible cotengra 9.060
+  rust cycle5 Rapide     l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 1000.3 ms
+  rust cycle5 Lourd      l10 méd 9.060 (best 9.060) l2 méd 23.17  temps méd 10000.3 ms
+[chem2] plafond max_width = Some(33.924812503605786), cible cotengra 12.103
+  rust cycle5 Rapide     l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 1000.3 ms
+  rust cycle5 Lourd      l10 méd 12.103 (best 12.103) l2 méd 33.92  temps méd 10000.3 ms
+[qaoa50_hold] plafond max_width = Some(23.0), cible cotengra 8.777
+  rust cycle5 Rapide     l10 méd 8.846 (best 8.720) l2 méd 22.00  temps méd 1000.7 ms
+  rust cycle5 Lourd      l10 méd 8.822 (best 8.621) l2 méd 22.00  temps méd 10000.6 ms
+[syc5x6_hold] plafond max_width = Some(26.0), cible cotengra 9.816
+  rust cycle5 Rapide     l10 méd 9.852 (best 9.758) l2 méd 26.00  temps méd 1000.9 ms
+  rust cycle5 Lourd      l10 méd 9.788 (best 9.753) l2 méd 26.00  temps méd 10000.8 ms
+[chem_hold] plafond max_width = Some(23.75488750216347), cible cotengra 9.694
+  rust cycle5 Rapide     l10 méd 9.694 (best 9.694) l2 méd 23.75  temps méd 1000.3 ms
+  rust cycle5 Lourd      l10 méd 9.694 (best 9.694) l2 méd 23.75  temps méd 10000.3 ms
+
+TABLEAU par graphe : médiane (meilleur) de log10(flops) sur 11 graines, log2(RAM) médian
+graphe                  cotengra pleine puissance                cycle4 rejeu Rapide                 rust cycle5 Rapide                 cycle4 rejeu Lourd                  rust cycle5 Lourd
+qaoa40_p2                  7.688 (7.688) l2 19.00             7.921 (7.615) l2 19.00             7.615 (7.612) l2 19.00             7.615 (7.612) l2 19.00             7.613 (7.612) l2 19.00
+qaoa60_p2                  9.384 (9.384) l2 24.00             9.423 (9.285) l2 24.00             9.272 (9.224) l2 24.00             9.229 (9.174) l2 24.00             9.217 (9.185) l2 24.00
+syc5x5_d12                 9.064 (9.064) l2 23.00             9.057 (9.054) l2 23.00             9.056 (9.053) l2 23.00             9.055 (9.053) l2 23.00             9.053 (9.053) l2 23.00
+syc6x6_d12               11.385 (11.385) l2 30.00           11.708 (11.472) l2 30.00           11.432 (11.310) l2 30.00           11.337 (11.283) l2 30.00           11.278 (11.265) l2 30.00
+chem1                      9.060 (9.060) l2 23.17             9.060 (9.060) l2 23.17             9.060 (9.060) l2 23.17             9.060 (9.060) l2 23.17             9.060 (9.060) l2 23.17
+chem2                    12.103 (12.103) l2 33.92           12.103 (12.103) l2 33.92           12.103 (12.103) l2 33.92           12.103 (12.103) l2 33.92           12.103 (12.103) l2 33.92
+qaoa50_hold*               8.777 (8.777) l2 23.00             8.912 (8.855) l2 23.00             8.846 (8.720) l2 22.00             8.835 (8.823) l2 22.00             8.822 (8.621) l2 22.00
+syc5x6_hold*               9.816 (9.816) l2 26.00             9.952 (9.843) l2 26.00             9.852 (9.758) l2 26.00             9.824 (9.669) l2 26.00             9.788 (9.753) l2 26.00
+chem_hold*                 9.694 (9.694) l2 23.75             9.694 (9.694) l2 23.75             9.694 (9.694) l2 23.75             9.694 (9.694) l2 23.75             9.694 (9.694) l2 23.75
+
+MOYENNES de log10(flops) par méthode (médiane des graines, meilleur entre parenthèses, log2 RAM moyen)
+méthode                                                  entraînement                            holdout
+cotengra pleine puissance                  9.781 (9.781) l2 25.52 n=6         9.429 (9.429) l2 24.25 n=3
+cycle4 rejeu Rapide                        9.879 (9.765) l2 25.52 n=6         9.519 (9.464) l2 24.25 n=3
+rust cycle5 Rapide                         9.756 (9.727) l2 25.52 n=6         9.464 (9.391) l2 23.92 n=3
+cycle4 rejeu Lourd                         9.733 (9.714) l2 25.52 n=6         9.451 (9.395) l2 23.92 n=3
+rust cycle5 Lourd                          9.721 (9.713) l2 25.52 n=6         9.434 (9.356) l2 23.92 n=3
+
+VERDICT DE RECORD (calculé) : rust cycle5 Rapide contre cycle4 rejeu Rapide, médiane de 11 graines
+  ENTRAINEMENT (6 graphes)
+    1. variation moyenne de log10(flops) = -0.1224 (exigé <= -0.05) : OK
+    2. pire recul d'un graphe = +0.0000 (exigé <= +0.10) : OK
+    3. RAM réécrite : log2 RAM <= max(RAM référence + 1, max_width) sur chaque graphe : OK
+    3 bis. RAM, règle d'origine sans réécriture : log2 RAM <= référence + 1 sur chaque graphe : OK
+       qaoa40_p2      dlog10 -0.306  l2 19.00 contre référence 19.00, borne 20.00 : ok
+       qaoa60_p2      dlog10 -0.150  l2 24.00 contre référence 24.00, borne 25.00 : ok
+       syc5x5_d12     dlog10 -0.002  l2 23.00 contre référence 23.00, borne 24.00 : ok
+       syc6x6_d12     dlog10 -0.276  l2 30.00 contre référence 30.00, borne 31.00 : ok
+       chem1          dlog10 +0.000  l2 23.17 contre référence 23.17, borne 24.17 : ok
+       chem2          dlog10 +0.000  l2 33.92 contre référence 33.92, borne 34.92 : ok
+  => RECORD BATTU
+  holdout (information, ne règle rien) (3 graphes)
+    1. variation moyenne de log10(flops) = -0.0552 (exigé <= -0.05) : OK
+    2. pire recul d'un graphe = +0.0000 (exigé <= +0.10) : OK
+    3. RAM réécrite : log2 RAM <= max(RAM référence + 1, max_width) sur chaque graphe : OK
+    3 bis. RAM, règle d'origine sans réécriture : log2 RAM <= référence + 1 sur chaque graphe : OK
+       qaoa50_hold    dlog10 -0.066  l2 22.00 contre référence 23.00, borne 24.00 : ok
+       syc5x6_hold    dlog10 -0.100  l2 26.00 contre référence 26.00, borne 27.00 : ok
+       chem_hold      dlog10 +0.000  l2 23.75 contre référence 23.75, borne 24.75 : ok
+
+(le verdict suivant, au Lourd, est donné pour information : le critère officiel de record est au Rapide)
+
+VERDICT DE RECORD (calculé) : rust cycle5 Lourd contre cycle4 rejeu Lourd, médiane de 11 graines
+  ENTRAINEMENT (6 graphes)
+    1. variation moyenne de log10(flops) = -0.0125 (exigé <= -0.05) : ECHEC
+    2. pire recul d'un graphe = +0.0000 (exigé <= +0.10) : OK
+    3. RAM réécrite : log2 RAM <= max(RAM référence + 1, max_width) sur chaque graphe : OK
+    3 bis. RAM, règle d'origine sans réécriture : log2 RAM <= référence + 1 sur chaque graphe : OK
+       qaoa40_p2      dlog10 -0.002  l2 19.00 contre référence 19.00, borne 20.00 : ok
+       qaoa60_p2      dlog10 -0.012  l2 24.00 contre référence 24.00, borne 25.00 : ok
+       syc5x5_d12     dlog10 -0.002  l2 23.00 contre référence 23.00, borne 24.00 : ok
+       syc6x6_d12     dlog10 -0.059  l2 30.00 contre référence 30.00, borne 31.00 : ok
+       chem1          dlog10 +0.000  l2 23.17 contre référence 23.17, borne 24.17 : ok
+       chem2          dlog10 +0.000  l2 33.92 contre référence 33.92, borne 34.92 : ok
+  => RECORD NON BATTU
+  holdout (information, ne règle rien) (3 graphes)
+    1. variation moyenne de log10(flops) = -0.0165 (exigé <= -0.05) : ECHEC
+    2. pire recul d'un graphe = +0.0000 (exigé <= +0.10) : OK
+    3. RAM réécrite : log2 RAM <= max(RAM référence + 1, max_width) sur chaque graphe : OK
+    3 bis. RAM, règle d'origine sans réécriture : log2 RAM <= référence + 1 sur chaque graphe : OK
+       qaoa50_hold    dlog10 -0.013  l2 22.00 contre référence 22.00, borne 23.00 : ok
+       syc5x6_hold    dlog10 -0.036  l2 26.00 contre référence 26.00, borne 27.00 : ok
+       chem_hold      dlog10 +0.000  l2 23.75 contre référence 23.75, borne 24.75 : ok
+
+TABLEAU D'OBJECTIF : médiane Rust <= cible cotengra + 0,05 (circuits au Lourd, chimie au Rapide)
+  ENTRAINEMENT
+    qaoa40_p2      rust cycle5 Lourd  médiane 7.613 cible 7.688 écart -0.075 : ATTEINT
+    qaoa60_p2      rust cycle5 Lourd  médiane 9.217 cible 9.384 écart -0.167 : ATTEINT
+    syc5x5_d12     rust cycle5 Lourd  médiane 9.053 cible 9.064 écart -0.011 : ATTEINT
+    syc6x6_d12     rust cycle5 Lourd  médiane 11.278 cible 11.385 écart -0.107 : ATTEINT
+    chem1          rust cycle5 Rapide médiane 9.060 cible 9.060 écart +0.000 : ATTEINT
+    chem2          rust cycle5 Rapide médiane 12.103 cible 12.103 écart -0.000 : ATTEINT
+    => 6 atteints sur 6
+  HOLDOUT
+    qaoa50_hold    rust cycle5 Lourd  médiane 8.822 cible 8.777 écart +0.045 : ATTEINT
+    syc5x6_hold    rust cycle5 Lourd  médiane 9.788 cible 9.816 écart -0.028 : ATTEINT
+    chem_hold      rust cycle5 Rapide médiane 9.694 cible 9.694 écart +0.000 : ATTEINT
+    => 3 atteints sur 3
+
+MONOTONIE (règle de PHASE2-REGLES) : médiane Lourd <= médiane Rapide + 0,02, graphes d'entraînement
+    qaoa40_p2       Rapide 7.615 Lourd 7.613 écart -0.002 : OK
+    qaoa60_p2       Rapide 9.272 Lourd 9.217 écart -0.055 : OK
+    syc5x5_d12      Rapide 9.056 Lourd 9.053 écart -0.002 : OK
+    syc6x6_d12      Rapide 11.432 Lourd 11.278 écart -0.154 : OK
+    chem1           Rapide 9.060 Lourd 9.060 écart +0.000 : OK
+    chem2           Rapide 12.103 Lourd 12.103 écart +0.000 : OK
+    qaoa50_hold   * Rapide 8.846 Lourd 8.822 écart -0.024 : OK
+    syc5x6_hold   * Rapide 9.852 Lourd 9.788 écart -0.064 : OK
+    chem_hold     * Rapide 9.694 Lourd 9.694 écart +0.000 : OK
+  => monotonie sur l'entraînement : 6/6 OK : TENUE
+
+DIAGNOSTIC (par graphe et budget, sur 11 graines)
+  qaoa40_p2     rust cycle5 Rapide vagues 4 meilleur-de-vague {0: 2, 1: 1, 2: 3, 3: 5} origine-partition 11/11 repli-plafond 0/11 plafond 19.00 -> largeur finale méd 19.00  skel l10 g inf p 8.609  squelettes g 170 p 169  recuit coups 2.23e6 acceptés 1.42e6  ignores128 0/3204352
+  qaoa40_p2     rust cycle5 Lourd  vagues 40 meilleur-de-vague {0: 1, 1: 1, 7: 1, 10: 1, 12: 1, 17: 1, 25: 1, 30: 2, 38: 1, 39: 1} origine-partition 11/11 repli-plafond 0/11 plafond 19.00 -> largeur finale méd 19.00  skel l10 g inf p 8.609  squelettes g 1805 p 1780  recuit coups 2.88e7 acceptés 1.83e7  ignores128 0/36318799
+  qaoa60_p2     rust cycle5 Rapide vagues 4 meilleur-de-vague {3: 11} origine-partition 11/11 repli-plafond 0/11 plafond 24.00 -> largeur finale méd 24.00  skel l10 g inf p 10.318  squelettes g 114 p 111  recuit coups 2.11e6 acceptés 1.39e6  ignores128 0/2550786
+  qaoa60_p2     rust cycle5 Lourd  vagues 40 meilleur-de-vague {16: 1, 20: 1, 25: 1, 26: 1, 27: 2, 35: 1, 38: 2, 39: 2} origine-partition 11/11 repli-plafond 0/11 plafond 24.00 -> largeur finale méd 24.00  skel l10 g inf p 10.318  squelettes g 1115 p 1094  recuit coups 2.27e7 acceptés 1.48e7  ignores128 0/28344002
+  syc5x5_d12    rust cycle5 Rapide vagues 4 meilleur-de-vague {0: 2, 1: 2, 2: 2, 3: 5} origine-partition 11/11 repli-plafond 0/11 plafond 23.00 -> largeur finale méd 23.00  skel l10 g inf p 9.373  squelettes g 122 p 120  recuit coups 2.23e6 acceptés 1.46e6  ignores128 0/2681475
+  syc5x5_d12    rust cycle5 Lourd  vagues 40 meilleur-de-vague {4: 1, 8: 2, 9: 1, 12: 1, 17: 1, 19: 1, 27: 2, 28: 1, 37: 1} origine-partition 11/11 repli-plafond 0/11 plafond 23.00 -> largeur finale méd 23.00  skel l10 g inf p 9.373  squelettes g 1294 p 1271  recuit coups 2.63e7 acceptés 1.72e7  ignores128 0/29982512
+  syc6x6_d12    rust cycle5 Rapide vagues 4 meilleur-de-vague {3: 11} origine-partition 11/11 repli-plafond 0/11 plafond 30.00 -> largeur finale méd 30.00  skel l10 g inf p 12.955  squelettes g 86 p 84  recuit coups 1.76e6 acceptés 1.18e6  ignores128 0/2441243
+  syc6x6_d12    rust cycle5 Lourd  vagues 40 meilleur-de-vague {27: 1, 28: 1, 31: 1, 35: 2, 36: 1, 38: 1, 39: 4} origine-partition 11/11 repli-plafond 0/11 plafond 30.00 -> largeur finale méd 30.00  skel l10 g inf p 12.951  squelettes g 831 p 812  recuit coups 1.97e7 acceptés 1.32e7  ignores128 0/27825221
+  chem1         rust cycle5 Rapide vagues 4 meilleur-de-vague {0: 11} origine-partition 5/11 repli-plafond 0/11 plafond 23.17 -> largeur finale méd 23.17  skel l10 g 9.885 p 9.874  squelettes g 3459 p 3673  recuit coups 3.52e6 acceptés 9.50e5  ignores128 0/32842816
+  chem1         rust cycle5 Lourd  vagues 40 meilleur-de-vague {0: 11} origine-partition 4/11 repli-plafond 0/11 plafond 23.17 -> largeur finale méd 23.17  skel l10 g 9.885 p 9.874  squelettes g 31580 p 37653  recuit coups 4.00e7 acceptés 1.08e7  ignores128 0/372430430
+  chem2         rust cycle5 Rapide vagues 4 meilleur-de-vague {0: 3, 1: 3, 2: 3, 3: 2} origine-partition 8/11 repli-plafond 0/11 plafond 33.92 -> largeur finale méd 33.92  skel l10 g 13.088 p 13.088  squelettes g 87 p 1674  recuit coups 2.56e6 acceptés 1.20e6  ignores128 0/27199808
+  chem2         rust cycle5 Lourd  vagues 40 meilleur-de-vague {0: 2, 1: 3, 2: 4, 3: 2} origine-partition 2/11 repli-plafond 0/11 plafond 33.92 -> largeur finale méd 33.92  skel l10 g 13.088 p 13.088  squelettes g 850 p 16737  recuit coups 2.68e7 acceptés 1.24e7  ignores128 0/286935216
+  qaoa50_hold*  rust cycle5 Rapide vagues 4 meilleur-de-vague {3: 11} origine-partition 11/11 repli-plafond 0/11 plafond 23.00 -> largeur finale méd 22.00  skel l10 g inf p 9.595  squelettes g 138 p 136  recuit coups 2.20e6 acceptés 1.42e6  ignores128 0/2793708
+  qaoa50_hold*  rust cycle5 Lourd  vagues 40 meilleur-de-vague {17: 1, 27: 1, 33: 1, 34: 1, 36: 2, 37: 3, 38: 2} origine-partition 11/11 repli-plafond 0/11 plafond 23.00 -> largeur finale méd 22.00  skel l10 g inf p 9.595  squelettes g 1372 p 1355  recuit coups 2.48e7 acceptés 1.61e7  ignores128 0/31890937
+  syc5x6_hold*  rust cycle5 Rapide vagues 4 meilleur-de-vague {2: 1, 3: 10} origine-partition 11/11 repli-plafond 0/11 plafond 26.00 -> largeur finale méd 26.00  skel l10 g inf p 10.642  squelettes g 102 p 102  recuit coups 1.95e6 acceptés 1.29e6  ignores128 0/2615670
+  syc5x6_hold*  rust cycle5 Lourd  vagues 40 meilleur-de-vague {22: 1, 33: 2, 36: 1, 37: 1, 38: 3, 39: 3} origine-partition 11/11 repli-plafond 0/11 plafond 26.00 -> largeur finale méd 26.00  skel l10 g inf p 10.642  squelettes g 1050 p 1033  recuit coups 2.33e7 acceptés 1.55e7  ignores128 0/30218404
+  chem_hold*    rust cycle5 Rapide vagues 4 meilleur-de-vague {0: 11} origine-partition 7/11 repli-plafond 0/11 plafond 23.75 -> largeur finale méd 23.75  skel l10 g 9.827 p 9.714  squelettes g 237 p 2355  recuit coups 3.74e6 acceptés 1.35e6  ignores128 0/35217874
+  chem_hold*    rust cycle5 Lourd  vagues 40 meilleur-de-vague {0: 11} origine-partition 5/11 repli-plafond 0/11 plafond 23.75 -> largeur finale méd 23.75  skel l10 g 9.827 p 9.714  squelettes g 2403 p 23066  recuit coups 3.76e7 acceptés 1.36e7  ignores128 0/354247261
+
+Temps réel max d'un appel Rust : 10009.2 ms
