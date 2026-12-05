@@ -222,7 +222,7 @@ dependencies = [
 
 [[package]]
 name = "salvatore"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rand",
  "rand_chacha",
@@ -233,7 +233,7 @@ dependencies = [
 
 [[package]]
 name = "salvatore-python"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "pyo3",
  "salvatore",
